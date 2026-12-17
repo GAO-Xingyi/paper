@@ -1,0 +1,4 @@
+interface:
+  display_name: "Paperlog 论文交互图解"
+  short_description: "把论文或已有 HTML 制作成有依据的中文交互图解，支持 Paperlog 自动收录"
+  default_prompt: "用 $paperlog-html 将这篇论文做成中文交互图解，解释问题背景、核心算法与算例，按原文对比实验结果，并验证页面。"
