@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23174af6' d='M1 9 16 1l15 8-15 8zM1 16l5-3 10 5 10-5 5 3-15 8zM1 23l5-3 10 5 10-5 5 3-15 8z'/%3E%3C/svg%3E">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOPD · 一个学生，三位领域教师 | Paperlog</title>
+<meta name="citation_title" content="MOPD: Multi-Teacher On-Policy Distillation for Capability Integration in LLM Post-Training">
+<meta name="paper:short" content="MOPD">
+<meta name="description" content="数学、指令遵循和软件工程各有一位专家。让学生先写，再由对应的教师逐个 token 给出反馈，能把三种能力学到什么程度？">
+<meta name="author" content="Wenhan Ma et al.">
+<meta name="citation_publication_date" content="2026-06-29">
+<meta name="citation_arxiv_id" content="2606.30406">
+<meta name="keywords" content="OPD, 多教师在策略蒸馏, 多教师在线蒸馏, 知识蒸馏, 强化学习, RL, 后训练, MiMo-V2-Flash, Qwen3-30B-A3B, Mix-RL, Reverse KL, 策略梯度, 能力整合">
+<meta name="paper:source" content="https://arxiv.org/abs/2606.30406">
+<meta name="citation_pdf_url" content="https://arxiv.org/pdf/2606.30406v1">
+<meta name="paper:cover" content="assets/covers/mopd.svg">
+<script>
+try {
+  if (JSON.parse(localStorage.getItem("paperlog.theme")) === "dark")
+    document.documentElement.dataset.theme = "dark";
+} catch {}
+</script>
+<style>
+:root{color-scheme:light;--paper:#f5f6fa;--panel:#fff;--ink:#171e2f;--sub:#535f74;--line:#d8dfeb;--accent:#1548db;--wash:#e8eeff;--mono:ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=dark]{color-scheme:dark;--paper:#10141d;--panel:#191f2c;--ink:#ecf0f9;--sub:#b5bfd3;--line:#333e54;--accent:#98b6ff;--wash:#212e4f}
+*{box-sizing:border-box}
+html{scroll-padding-top:84px}
+body{background:var(--paper);color:var(--ink);font:16px/1.85 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;overflow-wrap:anywhere}
+a{color:var(--accent);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;accent-color:var(--accent);max-width:100%}
+button{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.3em .8em;cursor:pointer}
+button:is(:hover,[aria-pressed=true]){color:var(--accent);background:var(--wash)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1140px;padding:0 clamp(18px,4vw,52px);margin:auto}
+.topbar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.row,.byline{display:flex;align-items:center;gap:14px;font-size:.88rem}
+.row{min-height:62px;gap:8px}
+.row :first-child{font-weight:750;letter-spacing:-.02em;text-decoration:none;margin-right:auto}
+.byline{flex-wrap:wrap;color:var(--sub);gap:6px 18px}
+.hero{padding:clamp(40px,7vw,92px) 0 46px;border-bottom:1px solid var(--line)}
+.kicker,.toc,.byline time,output{font:600 .86rem/1.7 var(--mono);font-variant-numeric:tabular-nums}
+.kicker,output{color:var(--accent)}
+h1,h2,h3{line-height:1.35;text-wrap:balance;letter-spacing:-.025em;margin:0 0 .65em}
+h1{font-size:clamp(2rem,5vw,3.6rem);max-width:19em;margin:.3em 0}
+h2{font-size:clamp(1.45rem,3.2vw,2.1rem)}
+h3{margin-top:1.5em}
+.lede{font-size:clamp(1.05rem,2vw,1.28rem);color:var(--sub);max-width:38em;text-wrap:balance}
+.layout{display:grid;grid-template-columns:175px minmax(0,1fr);gap:clamp(22px,5vw,74px);align-items:start}
+.toc{position:sticky;top:90px;padding:10px 0;max-height:calc(100vh - 106px);overflow:auto}
+.toc a{display:block;color:var(--sub);border-left:2px solid var(--line);text-decoration:none;padding:8px 12px}
+.toc a:is(:hover,[aria-current]){border-color:var(--accent);color:var(--accent)}
+article>section{padding:clamp(32px,5vw,62px) 0;border-bottom:1px solid var(--line)}
+article>section::before{content:attr(data-label);display:block;color:var(--accent);font:600 .82rem/1.6 var(--mono);margin-bottom:10px}
+article>section>:last-child,.panel>:last-child{margin-bottom:0}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel,.note,.equation,.table-scroll{margin:1.25rem 0;padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}
+.split>.panel{margin:0}
+.panel>:first-child{margin-top:0}
+.note{background:var(--wash);border:none;border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.table-scroll,.equation,pre{overflow-x:auto}
+.equation,code{font-family:var(--mono)}
+.equation{white-space:normal;text-wrap:balance;color:var(--accent);font-size:clamp(.875rem,3.6vw,1rem);padding:.85em 1em;overflow-wrap:normal}
+.table-scroll{padding:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.94rem}
+th,td,caption{text-align:left;padding:10px 14px;white-space:nowrap}
+th,caption{background:var(--wash)}
+td{border-top:1px solid var(--line)}
+figure{margin:1.5em 0}
+svg,img,video{max-width:100%;height:auto}
+small,figcaption,footer{color:var(--sub);font-size:.88rem}
+footer{padding:2rem 0 4rem;display:flex;justify-content:space-between;gap:2rem}
+@media(max-width:820px){
+  .layout{display:block}
+  .toc{position:static;display:flex;flex-wrap:wrap;gap:.3rem;margin-top:14px}
+  .toc a{padding:4px 9px;border:none;text-decoration:underline}
+  .split{grid-template-columns:1fr}
+  .row{font-size:.8rem;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.topbar,.toc,button,footer{display:none}.layout{display:block}html:root{--paper:white;--panel:white;--ink:black;--sub:#333;--line:#ccc;--accent:#123265;--wash:#eee;color-scheme:light}.panel,figure,tr{break-inside:avoid}td,th,caption,.equation{white-space:normal}h2,h3{break-after:avoid}}
+:root{--ink:#191d28;--sub:#505b70;--paper:#f7f8fc;--line:#dbe1ed;--accent:#174be1;--teal:#007b68;--red:#b24026;--other:#728198;--tile:#f1f4fa}
+:root[data-theme=dark]{--teal:#58ddc1;--red:#ff987f;--other:#a2afc5;--tile:#202838}
+.wrap{max-width:1220px}
+body{-webkit-font-smoothing:antialiased}
+.row{gap:10px}
+.row>a:first-child{display:flex;align-items:center;gap:8px;color:var(--ink);font:bold 21px/1.3 system-ui;letter-spacing:-.05em}
+.row>a:first-child svg{margin:0}
+.row .jump{margin-right:10px;text-decoration:none}
+.row button{font-weight:550;font-size:.86rem;padding:.3em 1em}
+.reading-line{position:absolute;bottom:-1px;left:0;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;width:100%}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:4.5%;padding:clamp(42px,5.4vw,75px) 0}
+.eyebrow,.flag,.ref{font:600 .84rem/1.55 var(--mono);color:var(--accent);letter-spacing:.015em}
+.eyebrow{display:flex;align-items:center;gap:10px}
+.eyebrow:before{content:"";width:25px;height:2px;background:var(--accent)}
+h1{font-size:clamp(4rem,8.4vw,6.8rem);line-height:1;letter-spacing:-.052em;font-weight:770;margin:.2em 0 .26em -.055em}
+h1 span{color:var(--accent)}
+h1 strong{display:block;margin:.6em 0 0 .14em;font-size:clamp(1.5rem,2.98vw,2.32rem);letter-spacing:-.035em;line-height:1.28}
+.lede{font-size:clamp(1rem,1.43vw,1.14rem);line-height:1.86;text-wrap:pretty;margin:1.2em 0 1.6em}
+.byline{font-size:.84rem;gap:5px 16px}
+.byline a{text-decoration:none}
+.illustration{margin:0;text-align:center}
+.illustration svg{display:block;margin:0 auto 10px}
+.illustration figcaption{font-size:.82rem}
+.flowline{animation:signal 4.5s linear 2}
+@keyframes signal{to{stroke-dashoffset:-66}}
+.layout{grid-template-columns:176px minmax(0,820px);gap:clamp(25px,6vw,90px)}
+.toc{font:550 .89rem/1.75 system-ui}
+.toc a{padding:9px 14px}
+.toc a[aria-current]{background:linear-gradient(90deg,var(--wash),transparent)}
+article{min-width:0}
+article>section::before{font-size:.86rem}
+article p{line-height:1.94}
+h2{font-weight:720}
+h3{font-size:clamp(1.14rem,2.1vw,1.35rem);margin-top:1.8em}
+p.first{font-size:1.09rem}
+p strong{color:var(--accent)}
+.ref{display:inline-block;margin-left:.3em;text-decoration:none;font-family:inherit}
+.ref:hover,.jump:hover,.byline a:hover{text-decoration:underline}
+.panel{border-radius:17px}
+.panel h3{margin-top:.5rem}
+.fork-line{border-top:1px solid var(--line);display:grid;grid-template-columns:6rem 1fr;align-items:start;padding:1.05em 0}
+.fork-line span,.fork-line b{color:var(--accent)}
+.fork-line p{color:var(--sub);margin:.3em 0 0;font-size:.92rem}
+.fork-line code{font-weight:600}
+.stages{list-style:none;padding:0;counter-reset:step}
+.stages li{padding:.7rem 0 .7rem 3rem;position:relative;line-height:1.9}
+.stages li:before{counter-increment:step;content:counter(step);position:absolute;top:.77rem;left:0;color:var(--accent);background:var(--wash);font:600 .9rem/30px var(--mono);width:30px;text-align:center;border-radius:50%}
+.stages b{display:block}
+.lab-head,.legend,.opponent,.presets,.task{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lab-head{justify-content:space-between;margin-bottom:1rem}
+.lab-head:last-of-type{margin-bottom:0}
+.lab button,.lab select{font-size:.91rem;font-weight:550}
+.lab button{min-height:40px}
+button:disabled{opacity:.42;cursor:default}
+button.reset{color:var(--sub);border:none;background:none;padding:0 .3em}
+.switch,.steps{display:grid;gap:5px}
+.switch{grid-template-columns:repeat(3,1fr);padding:5px;background:var(--tile);border-radius:11px}
+.switch button{background:transparent;border:none;color:var(--sub)}
+.lab button.main-btn,.switch button[aria-pressed=true]{background:#194ae1;color:#fff;border-color:#194ae1}
+.lab button.main-btn:hover,.switch button[aria-pressed=true]:hover{background:#133bbe}
+.task{margin:1rem 0;gap:.7rem}
+.task span,.fine,.breakdown span,.legend,.axis{color:var(--sub);font-size:.87rem}
+.task strong{flex:1}
+.steps{grid-template-columns:repeat(4,1fr);counter-reset:steps;gap:0}
+.steps button{counter-increment:steps;border:0;border-bottom:2px solid var(--line);border-radius:0;padding:10px 3px;color:var(--sub)}
+.steps button:before{content:counter(steps) "  ";font-family:var(--mono);margin-right:3px}
+.steps button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--wash)}
+.walk-display{min-height:229px;display:flex;flex-direction:column;justify-content:center}
+#scene{padding-top:1.4rem}
+#explain{font-size:.94rem;color:var(--sub)}
+.teachers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.teachers div{border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--sub);padding:14px 1px;font-weight:600}
+.teachers small{display:block;font-size:.8rem;font-weight:400}
+.teachers .chosen{border:1px solid var(--accent);color:var(--accent);background:var(--wash)}
+.teachers .chosen small{color:var(--accent)}
+.tokens{font:500 .9rem/1.6 var(--mono);display:grid;grid-template-columns:3.4rem repeat(var(--cols),minmax(0,1fr));text-align:center;align-items:center;gap:3px}
+.tokens:first-child span{background:var(--wash);color:var(--accent);border-radius:6px;font-weight:650}
+.tokens span{padding:5px 0}
+.tokens:nth-child(2){color:var(--accent)}
+.tokens:nth-child(3){color:var(--teal)}
+#walk>.fine{border-top:1px solid var(--line);padding-top:1em}
+.formula{background:var(--wash);border-radius:12px;padding:20px 24px;margin:22px 0}
+.formula div{font:500 clamp(1.1rem,2.1vw,1.35rem)/1.8 "Times New Roman","Songti SC",serif;color:var(--accent);letter-spacing:.01em;text-wrap:pretty}
+.formula small{display:block;margin-top:6px}
+.formula p{margin:10px 0 0;font-size:.94rem}
+.sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5%}
+.sliders output{float:right;font-size:1rem}
+#tp{color:var(--teal)}
+.sliders input{display:block;cursor:pointer;width:100%;margin:.4rem 0;height:26px}
+#teacherProb{accent-color:var(--teal)}
+.presets{justify-content:center;margin-top:10px}
+.presets button{font-weight:450;font-size:.85rem;min-height:34px}
+.legend{gap:1.4em;margin:14px 0 9px}
+.blue{--color:var(--accent)}
+.teal{--color:var(--teal)}
+.other{--color:var(--other)}
+.legend span:before{content:"";display:inline-block;background:var(--color);width:10px;height:10px;border-radius:3px;margin-right:6px}
+.barrow{display:grid;grid-template-columns:5rem 1fr;align-items:center;gap:12px;width:100%;margin:6px 0;font-size:.93rem}
+button.barrow{grid-template-columns:2.4rem 1fr;text-align:left;padding:.6em .75em}
+button.barrow>b{font:650 1.2rem var(--mono);text-align:center}
+button.barrow[aria-pressed=true]{border-color:var(--accent)}
+.bars{display:grid;grid-template-columns:1fr 4.5rem;gap:4px .65rem;align-items:center;text-align:right;font:500 .86rem/1.35 var(--mono);color:var(--ink)}
+.bars .track{display:block;background:color-mix(in srgb,var(--line) 58%,transparent);height:9px;position:relative;border-radius:2px}
+.track i{height:100%;display:block;background:var(--color);border-radius:2px;transition:width .18s}
+.breakdown{margin-top:1.35rem;border-top:1px solid var(--line);padding-top:1.1rem}
+.breakdown .split{grid-template-columns:repeat(2,minmax(0,1fr))}
+.breakdown strong,#overall{display:block;font:650 clamp(1.25rem,2.45vw,1.7rem)/1.6 var(--mono);color:var(--accent)}
+.positive{color:var(--teal)!important}
+.negative{color:var(--red)!important}
+.breakdown p{font-size:.92rem;margin:.55em 0 0}
+#calc{font-family:var(--mono)}
+.lane{display:grid;grid-template-columns:3em 1fr;align-items:center;margin:8px 0;font-size:.88rem}
+.lane>div{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;background:var(--tile);border-radius:7px}
+.lane b{padding:6px 1px;background:#2751df;color:white;text-align:center;border-radius:7px}
+.teacher b{background:#087867}
+.lanes figcaption{margin-top:1em}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:1.2rem 0;padding:0 1.1rem}
+summary{font-weight:630;cursor:pointer;color:var(--accent);padding:.8rem 0}
+.opponent label{font-weight:bold;color:var(--accent)}
+.opponent span{font-weight:400;color:var(--sub);margin-left:6px}
+select{padding:.45em;background:var(--tile);border:1px solid var(--line);color:var(--ink);border-radius:6px;min-height:40px}
+#pairs .barrow{margin:18px 0 0}
+#pairs .track:after{content:"";height:22px;position:absolute;left:95.238%;top:-6px;border-right:1px dashed var(--sub)}
+.axis{display:flex;justify-content:space-between;margin:10px 5.15rem 0 calc(5rem + 12px)}
+#overall{font-size:clamp(1rem,2vw,1.3rem);letter-spacing:-.02em}
+th,td,caption{padding:10px 12px}
+tbody th{background:var(--panel);border-top:1px solid var(--line);font-weight:500}
+th:not(:first-child),td{text-align:right}
+tr th:first-child{position:sticky;left:0;border-right:1px solid var(--line)}
+td strong{color:var(--accent)}
+td{font-family:var(--mono);font-size:.86rem}
+caption{font-size:.87rem;font-weight:600}
+.table-scroll{border-radius:10px}
+.matrix{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:.94rem}
+.matrix>*{padding:9px 1px}
+.matrix span,.matrix>b:nth-child(3n+1){color:var(--sub)}
+.matrix strong{font:600 clamp(1rem,2.8vw,1.5rem)/1.8 var(--mono);background:var(--wash);border-radius:7px;color:var(--accent)}
+.matrix .negative{background:color-mix(in srgb,var(--red) 10%,var(--panel))}
+.sources{padding-left:1.2em}
+.sources li{margin:.45em 0}
+@media(max-width:970px){
+  .layout{grid-template-columns:146px minmax(0,1fr);gap:25px}
+  .hero{gap:2%}
+  .toc a{padding:7px}
+}
+@media(max-width:820px){
+  .layout{display:block}
+  .toc a{padding:5px 7px;font-size:.84rem;text-decoration:none}
+  .toc a[aria-current]{border-radius:5px;background:var(--wash)}
+  .toc{max-height:none;border-bottom:1px solid var(--line);margin-top:0;padding:15px 0}
+}
+@media(max-width:730px){
+  .hero{grid-template-columns:1fr;gap:26px;padding:36px 0 28px}
+  .illustration svg{max-width:375px;width:100%}
+  .byline{font-size:.8rem;gap:5px 12px}
+  .lede{margin:1em 0}
+  .row{gap:5px}
+  .row>a:first-child{font-size:19px}
+  .row button{font-size:.8rem;padding:.45em .7em}
+  .row .jump{margin:0 5px}
+  h1{font-size:clamp(3.5rem,16vw,4.6rem)}
+  h1 strong{font-size:clamp(1.38rem,6vw,1.7rem)}
+  .sliders{grid-template-columns:1fr;gap:4px}
+  .fork-line{display:block}
+  .fork-line b{display:block;margin-bottom:5px}
+  .lab button,.lab select,.teachers div{font-size:.83rem}
+  .steps button:before{display:block;font-size:.78rem}
+  .switch button{padding:.2em}
+  .teachers{gap:5px}
+  .teachers small{font-size:.72rem}
+  .formula{padding:14px}
+  .lab .barrow{gap:6px;grid-template-columns:4rem minmax(0,1fr);font-size:.84rem}
+  .lab button.barrow{grid-template-columns:1.2rem 1fr}
+  .axis{margin:10px 4.4rem 0 calc(4rem + 6px);font-size:.73rem}
+  .bars{font-size:.78rem;grid-template-columns:1fr 4rem;gap:6px .4rem}
+  .matrix{padding:6px;font-size:.83rem}
+  table,td{font-size:.82rem}
+  th,td,caption{padding:9px}
+  .tokens{font-size:.75rem;grid-template-columns:2.4rem repeat(var(--cols),minmax(0,1fr))}
+  .lane{font-size:.74rem}
+  .lab .split{gap:8px}
+  .breakdown strong{font-size:1.04rem}
+  footer{flex-direction:column;gap:12px}
+}
+@media(max-width:430px){
+  .row .jump{display:none}
+  .lab button,.lab select,.teachers div,.steps button{font-size:.78rem}
+  .barrow b,.legend,.fine,.breakdown span{font-size:.8rem}
+  .tokens{font-size:.7rem;grid-template-columns:2rem repeat(var(--cols),minmax(0,1fr))}
+  .lab .barrow{grid-template-columns:3.45rem minmax(0,1fr)}
+  .axis{margin-left:calc(3.45rem + 6px)}
+  .steps button{padding:7px 0}
+  .walk-display{min-height:257px}
+  .hero .byline{gap:4px 11px;font-size:.76rem}
+  .matrix strong{font-size:.91rem}
+  .formula div{font-size:1.03rem}
+}
+@media print{
+ .hero,.layout{display:block}
+ .illustration svg{max-width:300px}
+ .lab,.panel,.table-scroll{break-inside:avoid}
+ .table-scroll{overflow:visible}
+ table,th,td{font-size:9pt;padding:4px}
+ .lab button{display:block}
+ button.reset,#prev,#next,.presets{display:none}
+ details{border:none}
+ .legend span:before,.track i,.lane b{print-color-adjust:exact}
+}
+
+</style>
+</head>
+<body id="top">
+<header class="topbar">
+  <div class="wrap row"><a href="../../index.html"><svg viewBox="0 0 32 32" width="27" aria-hidden="true"><path fill="var(--accent)" d="M1 9 16 1l15 8-15 8z"/><path fill="currentColor" d="m1 16 5-2.7 10 5.4 10-5.4 5 2.7-15 8zM1 23l5-2.7 10 5.4 10-5.4 5 2.7-15 8z"/></svg>Paperlog</a><a href="#comparison" class="jump">实验对比 ↓</a><button type="button" id="bookmark" data-id="opd/mopd">收藏</button><button type="button" id="theme">深色</button></div>
+<div class="reading-line" id="progress"></div></header>
+<main class="wrap">
+  <div class="hero">
+  <div class="intro">
+    <div class="eyebrow">OPD &nbsp; / &nbsp; 多教师在策略蒸馏</div>
+    <h1>MOPD<span>.</span><strong>一个学生，三位领域教师</strong></h1>
+    <p class="lede">数学、指令遵循和软件工程各有一位专家。让学生先写，再由对应的教师逐个 token 给出反馈，能把三种能力学到什么程度？</p>
+    <div class="byline"><span>Wenhan Ma 等</span><time datetime="2026-06-29">2026.06.29</time><a href="https://arxiv.org/abs/2606.30406">arXiv ↗</a><a href="https://arxiv.org/pdf/2606.30406v1">原文 PDF ↗</a></div>
+  </div>
+  <figure class="illustration">
+    <svg viewBox="0 0 480 330" width="480" role="img" aria-labelledby="hero-title hero-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="hero-title">多个领域的监督汇集到一个学生模型</title>
+      <desc id="hero-desc">三个冻结的教师分别提供数学、指令遵循和软件工程反馈，每条学生轨迹只交给与其匹配的教师。</desc>
+      <defs>
+        <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".95" fill="var(--sub)" opacity=".19"/></pattern>
+        <linearGradient id="lid" x2=".9" y2=".5"><stop stop-color="#b9d7ff"/><stop offset="1" stop-color="#709eff"/></linearGradient>
+        <linearGradient id="front"><stop stop-color="#2853ed"/><stop offset="1" stop-color="#5482ff"/></linearGradient>
+        <g id="sheet" stroke-linejoin="round" stroke="#1342c7" stroke-width="1.2">
+          <path d="M-39 0 0-18 39 0 0 18Z" fill="url(#lid)"/>
+          <path d="M-39 0 0 18v11L-39 11Z" fill="url(#front)"/>
+          <path d="M39 0 0 18v11l39-18Z" fill="#1539bf"/>
+          <path d="M-29.25-4.5 9.75 13.5m-29.25-22.5 39 18m-29.25-22.5 39 18M29.25-4.5-9.75 13.5M19.5-9-19.5 9M9.75-13.5-29.25 4.5" stroke="#d9ecff" stroke-width=".66"/>
+          <path d="M-38 1 0 18l38-17" stroke="#d0e3ff" fill="none" stroke-width="1.1"/>
+          <path d="m-32 7 3 1.4m3 1.4 3 1.4" stroke="#d3f3ff" stroke-width="1.5"/>
+        </g>
+        <g id="mentor"><use href="#sheet" y="16"/><use href="#sheet"/></g>
+      </defs>
+      <rect width="480" height="330" fill="url(#dots)"/>
+      <g font-size="16" fill="var(--ink)" font-weight="650" text-anchor="end">
+        <text x="77" y="67">数学</text><text x="77" y="171">指令遵循</text><text x="77" y="275">软件工程</text>
+      </g>
+      <g transform="translate(139 50)">
+        <use href="#mentor"/><use href="#mentor" y="104"/><use href="#mentor" y="208"/>
+      </g>
+      <g stroke="var(--accent)" fill="none" stroke-width="1.7" stroke-linecap="round">
+        <path d="M187 61C256 61 200 165 278 165M187 269C256 269 200 165 278 165M187 165H278" opacity=".23"/>
+        <path d="M187 61C256 61 200 165 278 165M187 269C256 269 200 165 278 165M187 165H278" stroke-dasharray="4 7" class="flowline"/>
+        <circle cx="271" cy="165" r="8" fill="var(--paper)"/><circle cx="271" cy="165" r="2.4" fill="var(--accent)"/>
+        <path d="M279 165h26m-6-6 6 6-6 6"/>
+      </g>
+      <g transform="translate(388 122) scale(1.75)">
+        <use href="#sheet" y="32"/><use href="#sheet" y="16"/><use href="#sheet"/>
+      </g>
+      <g font-size="16" font-weight="650" text-anchor="middle" fill="var(--ink)"><text x="388" y="265">学生模型</text></g>
+      <g fill="var(--sub)" font-size="14" text-anchor="middle"><text x="388" y="287">共享参数</text><text x="273" y="137">逐词反馈</text></g>
+    </svg>
+    <figcaption>三位教师分别指导不同任务，每条轨迹只请教一位。</figcaption>
+  </figure>
+</div>
+  <div class="layout">
+    <nav class="toc" aria-label="章节目录"></nav>
+    <article>
+<section id="problem" data-nav="问题背景">
+  <h2>一个模型学会修代码，数学会退步吗？</h2>
+  <p class="first">在论文的串行强化学习实验（Cascade RL）里，研究者让同一个模型依次练习遵循指令、解数学题和修复软件。模型练习修复软件时，数学成绩开始回落。训练结束时，模型只学到了数学专家相对初始模型约 <b>57%</b> 的增益。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=7">图 2 · 表 2</a></p>
+  <p>随着后训练覆盖的任务变多，各领域的训练方式也分化了。数学题可以核验最终答案，指令遵循要逐条检查格式约束，修复软件得让模型读仓库、改代码、跑测试。各团队能分别练出好用的专家，用户却希望在一次对话里使用全部能力。</p>
+  <p>把三类题放进同一批次做强化学习（Mix-RL）可以反复练习各领域，但不同任务共享模型更新和训练节奏。直接拿专家写好的答案做监督微调，又会碰到另一个问题。<strong>学生写到一半走了另一条路，老师的示范里可能根本没有这一步。</strong></p>
+  <figure class="panel fork">
+    <div class="flag">同一道题 · 教学示意</div>
+    <h3>计算 17 × 6，学生已经写到哪了？</h3>
+    <div class="fork-line"><b>离线模仿</b><div><code>17 × 6 = (10 + 7) × 6</code><span> → 60 + 42</span><p>教师先写一份分解式。学生在这份参考答案的前缀上学下一步。</p></div></div>
+    <div class="fork-line"><b>MOPD</b><div><code>17 × 6 = 10</code><span> → 2 还是 8？</span><p>学生选择直接写数字。教师看到同一个前缀 <code>10</code>，给出每个候选数字的概率。</p></div></div>
+    <figcaption>为说明前缀的差别，这里把每个数字当成一个 token。真实分词由模型的词表决定。</figcaption>
+  </figure>
+  <p>MOPD 的全称是 Multi-Teacher On-Policy Distillation。“在策略”（on-policy）指的是谁生成训练时的回答。训练时让当前学生自己采样，沿它实际会走到的路径给反馈。即使最后答案错了，教师仍能指出前面哪些位置值得保留。教师在这里提供的是概率信号，仍有可能判断失误。</p>
+</section>
+
+<section id="pipeline" data-nav="训练流程">
+  <h2>从同一个起点，练出三位老师</h2>
+  <ol class="stages">
+    <li><b>通用监督微调 · SFT</b> 用覆盖各领域的数据训练基础模型，保存一个共同的检查点。它同时是学生和各领域教师的起点。</li>
+    <li><b>分领域强化学习 · RL</b> 各复制一份模型，独立设置奖励、环境和超参数，训练数学、指令遵循、软件工程专家。训练完成后冻结教师权重。</li>
+    <li><b>多教师蒸馏 · MOPD</b> 学生从最初的 SFT 检查点出发，混合抽取各领域任务。每条样本根据已有的领域标签指派给一位教师。各领域的梯度共同更新同一份学生参数。</li>
+  </ol>
+  <p>一批数据里可以有三位教师参与。具体到一道题，只有对应的那一位评分。下面切换任务，沿一条学生回答走完一次训练。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=4">图 1 · §3.1</a></p>
+  <div class="panel lab" id="walk">
+    <div class="lab-head"><span class="flag">交互 01 · 一次训练</span><button type="button" class="reset" id="restart">↺ 重置</button></div>
+    <div class="switch" role="group" aria-label="选择训练任务" id="domains">
+      <button type="button" aria-pressed="true">数学</button><button type="button" aria-pressed="false">指令遵循</button><button type="button" aria-pressed="false">软件工程</button>
+    </div>
+    <div class="task"><span>输入</span><strong id="prompt">计算 17 × 6，直接写出结果。</strong></div>
+    <div class="steps" id="steps" role="group" aria-label="切换训练步骤">
+      <button type="button" aria-pressed="true">选教师</button><button type="button" aria-pressed="false">学生生成</button><button type="button" aria-pressed="false">教师前向</button><button type="button" aria-pressed="false">更新学生</button>
+    </div>
+    <div class="walk-display" aria-live="polite">
+      <div id="scene"></div>
+      <p id="explain">按领域标签选择数学教师，其他教师不参与本题。</p>
+    </div>
+    <div class="lab-head"><button type="button" id="prev" disabled>上一步</button><output id="position">1 / 4</output><button class="main-btn" type="button" id="next">下一步 →</button></div>
+    <p class="fine">自拟任务和概率，便于跟踪计算。为便于阅读，代码与词组可能代表多个实际 token。</p>
+  </div>
+  <h3>为什么教师能一次看完学生的答案？</h3>
+  <p>学生生成一段回答（rollout）时，必须按顺序采样。回答一旦写完，教师就能把整段序列做一次前向计算（prefill）。因果掩码保证它在第 <i>t</i> 个位置只能使用题目和之前的内容。取出对齐的下一词概率，就有了每一步的监督，无需再让教师从头采样一份答案。</p>
+  <p>这也是部署和训练的分界。训练时需要各个教师，完成后只部署一个学生。上线时没有额外的教师路由步骤。</p>
+</section>
+
+<section id="loss" data-nav="逐词算例">
+  <h2>学生选了「2」，该鼓励还是抑制？</h2>
+  <p>沿用上面的数学题。固定前缀 <code>17 × 6 = 10</code>，记学生对候选词 <i>v</i> 的概率为 <i>pᵥ</i>，数学教师的概率为 <i>qᵥ</i>。两者都是长度为词表大小 |V| 的向量。论文在学生走到的每个位置计算反向 KL 散度，再沿回答取平均，对题目和采样回答取期望。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=5">式 1–4</a></p>
+  <div class="formula">
+    <div>D<sub>KL</sub>(p ∥ q) = ∑<sub>v∈V</sub> pᵥ ln(pᵥ / qᵥ)</div>
+    <div>𝓛 = 𝔼<sub>x∼D, y∼p(·|x)</sub> [ (1 / T) <span style="white-space:nowrap">∑<sub>t=1…T</sub> D<sub>KL</sub>(p<sub>t</sub> ∥ q<sub>t</sub>) ]</span></div>
+    <small>x 是从混合任务分布 D 中抽出的题目，y 是学生采样的回答，T 为回答长度。对数取自然底，散度的单位为 nat。</small>
+  </div>
+  <p>注意散度的方向。这里用学生概率 p 加权，学生常选、教师很少选的词会对损失有较大贡献。实际训练可以只看采样到的词。策略梯度（PG）实现把教师和学生对这个词的对数概率差，当成该步的<strong>优势值</strong>。下面用三个候选数字试算。</p>
+  <div class="panel lab" id="calculator">
+    <div class="lab-head"><span class="flag">交互 02 · 反向 KL</span><button type="button" id="resetProb" class="reset">↺ 重置</button></div>
+    <div class="sliders">
+      <label for="studentProb">学生 p(2) <output id="sp" for="studentProb">20%</output><input id="studentProb" type="range" value="200" min="1" max="999" step="1"></label>
+      <label for="teacherProb">教师 q(2) <output id="tp" for="teacherProb">80%</output><input id="teacherProb" type="range" value="800" min="1" max="999" step="1"></label>
+    </div>
+    <div class="presets"><button type="button" id="equal">两者一致</button><button type="button" id="extreme">触发裁剪</button></div>
+    <p class="fine">剩余概率按 3 ∶ 1 分给 8 和 0。点击下方某个数字，假设学生这一次恰好采到了它。</p>
+    <div class="legend"><span class="blue">学生 p</span><span class="teal">教师 q</span></div>
+    <div id="samples" role="group" aria-label="选择学生采样到的数字"></div>
+    <div class="breakdown" aria-live="polite">
+      <div class="split">
+        <div><span>采样词的优势 A</span><strong id="adv"></strong></div>
+        <div><span>全词表反向 KL</span><strong id="kl"></strong></div>
+      </div>
+      <p id="calc"></p><p id="hint"></p>
+    </div>
+  </div>
+  <h3>从优势值到梯度</h3>
+  <p>默认状态下，学生给「2」的概率是 0.2，教师给 0.8。若采到「2」，优势为 ln(0.8 / 0.2) ≈ <b>+1.386</b>。若采到「8」，优势则为 ln(0.15 / 0.6) ≈ <b>−1.386</b>。前者鼓励学生重复这一选择，后者抑制它。两次选择共用同一对完整分布，所以反向 KL 都约为 <b>0.832 nat</b>。</p>
+  <div class="formula">
+    <div>A = stopgrad(ln q(y<sub>t</sub>) − ln p(y<sub>t</sub>))</div>
+    <div>ℓ<sub>PG</sub> = −clip(A, −5, 5) · ln p(y<sub>t</sub>)</div>
+    <small>单位置的代理损失。stopgrad 表示把优势值当作常数，不让梯度穿过它。</small>
+  </div>
+  <p>以采到「2」为例，若只考虑这个位置，对「2」的 logit 求导得到 −clip(A) × (1 − p(2))，默认约为 −1.109。梯度下降会把该 logit 往上推。<b>优势给出更新信号，实际概率变化还取决于学习率、优化器和批次内其他样本。</b>默认上下限为 ±5，裁剪会改变极端样本对梯度的贡献。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=15">附录 A</a></p>
+  <h3>也可以同时看教师最看好的 k 个词</h3>
+  <p>另一种实现让教师返回它的 Top-k 词集合 S 及对应概率。直接把 KL 的求和范围截短，集合外漏掉的质量会影响最优点。作者对每个保留项加上 <i>qᵥ − pᵥ</i>。这里沿用原始词表上的概率，不在集合内重新归一化。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=5">式 5</a></p>
+  <div class="formula">
+    <div>ℓ<sub>Top-k</sub> = ∑<sub>v∈S</sub> [pᵥ ln(pᵥ / qᵥ) − pᵥ + qᵥ]</div>
+    <small>在上方三词例子里，取教师概率最大的一个词，观察修正量。论文实验使用 k = 64。</small>
+    <p id="topk"></p>
+  </div>
+  <p>只看一项，把 p 当作独立变量，原项的导数为 ln(p/q) + 1，在 p = q 时仍为 1。修正后导数为 ln(p/q)，在 p = q 时恰好为 0。若保留整个词表，所有修正项相加为零。若只保留一部分，集合外各词的相对概率仍没有得到直接约束。</p>
+</section>
+
+<section id="serving" data-nav="训练开销">
+  <h2>每条回答多算一次，时间花在哪？</h2>
+  <p>一条回答结束，训练器就把它交给对应的教师服务。学生继续采样其他请求，教师同时为已经完成的回答做前向计算。只要有足够的并行资源，教师计算就能与其他采样任务重叠。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=6">§3.3</a></p>
+  <figure class="panel lanes">
+    <div class="lab-head"><b>异步教师服务</b><span class="flag">时间 →</span></div>
+    <div class="lane"><span>学生</span><div><b style="grid-column:1/5">采样 A</b><b style="grid-column:5/11">采样 B</b></div></div>
+    <div class="lane teacher"><span>教师</span><div><b style="grid-column:5/8">评分 A</b><b style="grid-column:11/14">评分 B</b></div></div>
+    <figcaption>示意时序，长度不代表实测耗时。A 的教师计算与 B 的采样重叠，最后一条回答仍可能产生等待。</figcaption>
+  </figure>
+  <p>作者在自己的部署中几乎测不到额外的墙钟时间。这仍然需要教师推理资源。如果教师服务排队、超长序列拖慢前向计算，或者采样和教师争用同一组 GPU，训练就可能等反馈。PG 每个位置只需返回采样词的对数概率，Top-k 还要传回候选词标识和分数。</p>
+  <details>
+    <summary>展开训练配置与采样预算</summary>
+    <p>以下是 Qwen3-30B-A3B 的配置。BS 为批量，N 为每道题采样的回答数。数学、指令遵循和软件工程在 Mix-RL 与 MOPD 的批次中分别占 35%、35%、30%。</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="训练批量与采样参数">
+      <table><thead><tr><th>阶段</th><th>BS</th><th>N</th><th>动态采样</th></tr></thead>
+      <tbody><tr><th>数学 / 指令 RL</th><td>144</td><td>8</td><td>开</td></tr><tr><th>软件工程 RL</th><td>80</td><td>8</td><td>开</td></tr><tr><th>Mix-RL</th><td>256</td><td>8</td><td>开</td></tr><tr><th>MOPD</th><td>2048</td><td>1</td><td>关</td></tr></tbody></table>
+    </div>
+    <p>领域教师用 GRPO，学习率为 3 × 10<sup>−6</sup>。数学和指令任务最长 32,768 个 token，各训练约 17.5 万条序列。软件工程最长 65,536 个 token，最多 50 轮交互，约 15 万条序列。Mix-RL 学习率为 4 × 10<sup>−6</sup>。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=15">附录 A</a></p>
+  </details>
+</section>
+
+<section id="comparison" data-nav="算法对比">
+  <h2>综合分 0.9373，究竟衡量了什么？</h2>
+  <p class="first">在 Qwen3-30B-A3B 上，MOPD 学到了领域教师相对初始学生平均约 <strong>93.73%</strong> 的增益。最接近的整合方法 Mix-RL 为 88.18%。这个分数对三个领域的增益比例取等权平均，和答题准确率含义不同。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=7">表 2</a></p>
+  <p>所有方法从同一个通用 SFT 检查点出发。对每个领域，先计算域内基准的平均准确率。数学取两届 AIME 的平均，指令遵循取 IFBench 和 IFEval 的平均，软件工程直接使用 SWE-bench Verified。再把初始学生设为 0，领域教师设为 1。</p>
+  <div class="formula">
+    <div>领域得分 = (方法 − 初始学生) / (领域教师 − 初始学生)</div>
+    <small>以软件工程为例，(50.40 − 35.80) / (51.20 − 35.80) ≈ 0.9481。高于 1 表示超过该领域教师，低于 0 表示低于起点。</small>
+  </div>
+  <div id="compare" class="panel lab">
+    <div class="lab-head"><span class="flag">交互 03 · 选择对照方法</span><span class="fine">越高越好 ↑</span></div>
+    <div class="opponent">
+      <label for="baseline">MOPD <span>对比</span></label>
+      <select id="baseline" aria-label="对照方法">
+        <option value="2">Mix-RL</option><option value="3">Cascade RL</option><option value="4">Off-Policy Finetune</option>
+        <option value="5">参数平均</option><option value="6">任务向量合并</option><option value="1">分领域教师</option><option value="0">初始学生</option>
+      </select>
+    </div>
+    <p id="otherdesc" class="fine"></p>
+    <div class="legend"><span class="blue">MOPD</span><span class="other" id="othername">Mix-RL</span></div>
+    <div id="pairs"></div>
+    <div class="axis"><span>0 · 初始学生</span><span>1 · 教师</span></div>
+    <div class="breakdown" aria-live="polite"><span id="overall"></span><p id="judgment"></p></div>
+    <p class="fine">分领域数值用表 2 的准确率复算，综合分沿用论文原值。虚线为各自领域的教师水平。图中保留超过 1 的结果。</p>
+  </div>
+  <h3>五项基准逐项看，谁赢了？</h3>
+  <p>六种整合方案里，MOPD 在 AIME26 和 SWE-bench Verified 上领先。AIME25 的最佳结果来自 Mix-RL，IFBench 是离线微调，IFEval 是任务向量合并。只看综合分会错过这些差别。</p>
+  <p class="fine">表 2 · 准确率（%）及综合分 ↑ &nbsp; 蓝色粗体表示六种整合方案中的列最佳。窄屏可左右滚动。</p>
+  <div class="table-scroll" role="region" aria-label="Qwen3-30B-A3B · 表 2" tabindex="0">
+<table><caption>Qwen3-30B-A3B · 表 2</caption>
+<thead><tr><th scope="col">方法</th><th scope="col">AIME25</th><th scope="col">AIME26</th><th scope="col">IFBench</th><th scope="col">IFEval</th><th scope="col">SWE Verified</th><th scope="col">综合分</th></tr></thead>
+<tbody>
+<tr><th scope="row">初始学生</th><td>45.42</td><td>54.48</td><td>42.69</td><td>84.17</td><td>35.80</td><td>0.0000</td></tr>
+<tr><th scope="row">领域教师</th><td>54.79</td><td>63.65</td><td>78.40</td><td>95.50</td><td>51.20</td><td>1.0000</td></tr>
+<tr><th scope="row">Mix-RL</th><td><strong>52.71</strong></td><td>63.75</td><td>75.00</td><td>94.58</td><td>48.80</td><td>0.8818</td></tr>
+<tr><th scope="row">Cascade RL</th><td>48.54</td><td>61.88</td><td>77.11</td><td>95.80</td><td>47.80</td><td>0.7752</td></tr>
+<tr><th scope="row">离线微调</th><td>51.56</td><td>63.44</td><td><strong>80.95</strong></td><td>93.35</td><td>45.80</td><td>0.8241</td></tr>
+<tr><th scope="row">参数平均</th><td>47.81</td><td>59.58</td><td>53.74</td><td>88.79</td><td>39.60</td><td>0.3280</td></tr>
+<tr><th scope="row">任务向量合并</th><td>49.38</td><td>63.96</td><td>78.23</td><td><strong>95.81</strong></td><td>48.80</td><td>0.8574</td></tr>
+<tr><th scope="row">MOPD</th><td>51.46</td><td><strong>65.31</strong></td><td>77.89</td><td>93.84</td><td><strong>50.40</strong></td><td><strong>0.9373</strong></td></tr>
+</tbody></table></div>
+  <p class="fine">“领域教师”这一行汇集了各领域专家各自的结果。两届 AIME 每题采样 32 次后取平均准确率（avg@32），其余基准每题评一次。解码温度为 1，不做 Top-p 或 Top-k 采样截断。这里的解码设置与训练损失用的 Top-k 分开看。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=15">附录 B</a></p>
+  <h3>样本效率要从哪一步开始数？</h3>
+  <p>论文报告，已有专家后，MOPD 在指令遵循约用 2.5 万条、软件工程约用 3 万条本领域样本就接近教师水平。Mix-RL 接近相似平台时约用 15 万至 18 万条。这里的横轴是<b>分领域训练样本数</b>。图中没有折算专家训练、教师推理和不同序列长度的成本，因此无法用它推算整个流程节省了多少 GPU 小时。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=7">图 2</a></p>
+</section>
+
+<section id="limits" data-nav="消融与扩展">
+  <h2>把数学老师换成更强的模型，会更好吗？</h2>
+  <p>作者只把数学教师换成 Qwen3-235B-A22B，保留原先的指令和软件工程教师、训练数据和超参数。两种损失下，学生的数学成绩都出现了回落。尤其在 Top-64 蒸馏下，学生两届 AIME 的准确率都掉到了 1% 以下。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=9">表 4 · 图 3</a></p>
+  <div class="matrix" aria-label="两种教师与两种蒸馏损失的综合分">
+    <span>综合分 ↑</span><b>策略梯度</b><b>Top-64</b>
+    <b>同源教师</b><strong>0.9373</strong><strong>0.9093</strong>
+    <b>外部教师</b><strong>0.6003</strong><strong class="negative">−1.1898</strong>
+  </div>
+  <p>同源教师和学生从同一个 SFT 检查点出发。在这组实验里，同源 PG 的综合分比同源 Top-64 高 0.0280。更多候选词没有带来更高的综合分。换用外部教师时，起始逐词反向 KL 从约 0.04 增至约 0.19。PG 训练中，学生的数学策略熵从约 0.30 降至 0.21。Top-64 则在约第 18 步出现剧烈波动，训练崩溃。</p>
+  <p>结合<a href="#calculator">前面的算例</a>可以理解作者的解释。如果学生常选的词恰好落在教师概率很低的区域，更新会频繁收到负信号。这组实验只替换了一位外部教师，不能据此断言所有跨模型蒸馏都会失败。复现时应同时观察 KL、策略熵和分领域验证成绩。</p>
+  <details><summary>查看四组实验的完整准确率</summary><div class="table-scroll" role="region" aria-label="准确率（%）与综合分 · 表 4" tabindex="0">
+<table><caption>准确率（%）与综合分 · 表 4</caption>
+<thead><tr><th scope="col">教师 / 损失</th><th scope="col">AIME25</th><th scope="col">AIME26</th><th scope="col">IFBench</th><th scope="col">IFEval</th><th scope="col">SWE Verified</th><th scope="col">综合分</th></tr></thead>
+<tbody>
+<tr><th scope="row">同源 / PG</th><td>51.46</td><td>65.31</td><td>77.89</td><td>93.84</td><td>50.40</td><td>0.9373</td></tr>
+<tr><th scope="row">同源 / Top-64</th><td>51.77</td><td>64.79</td><td>75.85</td><td>93.07</td><td>50.20</td><td>0.9093</td></tr>
+<tr><th scope="row">外部 / PG</th><td>45.63</td><td>51.56</td><td>79.25</td><td>93.99</td><td>50.60</td><td>0.6003</td></tr>
+<tr><th scope="row">外部 / Top-64</th><td>0.94</td><td>0.42</td><td>72.96</td><td>88.97</td><td>51.20</td><td>−1.1898</td></tr>
+</tbody></table></div></details>
+  <h3>换到 MiMo-V2-Flash，七项中五项超过对应教师</h3>
+  <p>309B 参数的 MiMo-V2-Flash 使用数学、代码、指令遵循、软件工程和工具调用五类教师。下表的差值都用 MOPD 减去该项教师的结果。IFBench 和 SWE-bench Verified 仍分别落后 2.2 和 0.8 个百分点。这组实验没有提供相同模型下的 Mix-RL 对照。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=8">表 3</a></p>
+  <div class="table-scroll" role="region" aria-label="MiMo-V2-Flash · 表 3" tabindex="0">
+<table><caption>MiMo-V2-Flash · 表 3</caption>
+<thead><tr><th scope="col">基准</th><th scope="col">学生</th><th scope="col">教师</th><th scope="col">MOPD</th><th scope="col">差值</th></tr></thead>
+<tbody>
+<tr><th scope="row">AIME25</th><td>89.3</td><td>93.9</td><td>94.1</td><td><span class="positive">+0.2</span></td></tr>
+<tr><th scope="row">HMMT25</th><td>76.9</td><td>82.6</td><td>84.4</td><td><span class="positive">+1.8</span></td></tr>
+<tr><th scope="row">LCB</th><td>77.5</td><td>82.6</td><td>83.2</td><td><span class="positive">+0.6</span></td></tr>
+<tr><th scope="row">IFBench</th><td>55.4</td><td>68.9</td><td>66.7</td><td><span class="negative">−2.2</span></td></tr>
+<tr><th scope="row">SWE Verified</th><td>67.8</td><td>74.2</td><td>73.4</td><td><span class="negative">−0.8</span></td></tr>
+<tr><th scope="row">τ²-Bench</th><td>75.9</td><td>79.6</td><td>80.3</td><td><span class="positive">+0.7</span></td></tr>
+<tr><th scope="row">τ²-Telecom</th><td>92.7</td><td>95.0</td><td>95.3</td><td><span class="positive">+0.3</span></td></tr>
+</tbody></table></div>
+  <h3>第二轮继续蒸馏，哪些能力还会提升？</h3>
+  <p>把第一轮学生当作新起点，只重练数学和指令教师，再用这两个领域做第二轮蒸馏。论文报告综合分由 0.937 升到 0.986。AIME25 升了 1.98 个百分点，AIME26 却降了 0.41 个百分点。没有参与第二轮训练的软件工程从 50.40% 小幅降至 50.20%。<a class="ref" href="https://arxiv.org/pdf/2606.30406v1#page=10">表 5</a></p>
+  <details><summary>比较两轮学生和第二轮教师</summary><div class="table-scroll" role="region" aria-label="准确率（%）与综合分 · 表 5" tabindex="0">
+<table><caption>准确率（%）与综合分 · 表 5</caption>
+<thead><tr><th scope="col">轮次</th><th scope="col">AIME25</th><th scope="col">AIME26</th><th scope="col">IFBench</th><th scope="col">IFEval</th><th scope="col">SWE Verified</th><th scope="col">综合分</th></tr></thead>
+<tbody>
+<tr><th scope="row">首轮学生</th><td>51.46</td><td>65.31</td><td>77.89</td><td>93.84</td><td>50.40</td><td>0.937</td></tr>
+<tr><th scope="row">次轮教师</th><td>54.27</td><td>65.52</td><td>81.46</td><td>95.65</td><td>50.40</td><td>1.030</td></tr>
+<tr><th scope="row">次轮学生</th><td>53.44</td><td>64.90</td><td>79.76</td><td>95.44</td><td>50.20</td><td>0.986</td></tr>
+</tbody></table></div><p class="fine">第二轮没有新训软件工程教师，该列的教师参照沿用第一轮学生的结果。</p></details>
+</section>
+
+<section id="notes" data-nav="复现要点">
+  <h2>准备复现时，先检查三件事</h2>
+  <ol class="stages">
+    <li><b>先检查教师能否读懂学生的轨迹。</b> 在同一批学生回答上核对分词、聊天模板和位置偏移。例如，比较学生生成「2」时的分布，要用教师读完「10」后的预测，不能把「2」也放进预测前缀。对抽样位置手算 ln q − ln p，重点看负值尾部和裁剪比例。</li>
+    <li><b>给每个领域保留自己的评测。</b> 同时记录初始学生、专家和整合后学生的准确率。如果专家只比起点高一点点，归一化的分母会很小，波动容易被放大。分母为零时该指标无定义。</li>
+    <li><b>按现有资源算全程成本。</b> 已有可复用的同源专家时，新增开销主要在整合阶段。从零开始则要把各领域强化学习和常驻教师服务一并纳入预算。</li>
+  </ol>
+  <p class="note">MOPD 把“练好一项能力”和“把多项能力放进一个模型”分成两步。前一步可以让不同团队并行推进，后一步仍要面对共享参数上的干扰。衡量效果时，既要看三域平均，也要看自己最关心的任务丢掉了多少。</p>
+  <h3>原文与延伸阅读</h3>
+  <p><a href="https://arxiv.org/abs/2606.30406v1">Wenhan Ma 等，MOPD，arXiv v1 ↗</a><br><small>Multi-Teacher On-Policy Distillation for Capability Integration in LLM Post-Training · 2026-06-29</small></p>
+  <ul class="sources">
+    <li><a href="https://arxiv.org/pdf/2606.30406v1#page=4">图 1、式 1–5 与教师服务</a> · 第 4–6 页</li>
+    <li><a href="https://arxiv.org/pdf/2606.30406v1#page=7">表 2–5 与训练曲线</a> · 第 7–10 页</li>
+    <li><a href="https://arxiv.org/pdf/2606.30406v1#page=15">附录 A、B 的训练和评测设置</a> · 第 15 页</li>
+    <li><a href="https://github.com/XiaomiMiMo/MiMo-V2-Flash#51-multi-teacher-on-policy-distillation-mopd">小米 MiMo-V2-Flash 项目</a> · 后训练说明与模型资源</li>
+  </ul>
+  <p class="fine">本页按论文 v1 整理。实验数字来自作者报告，分领域比例和差值由表格复算。交互中的题目、词概率和时序为教学示意，未运行大模型训练。</p>
+</section>
+    </article>
+  </div>
+  <footer><span>MOPD: Multi-Teacher On-Policy Distillation for Capability Integration in LLM Post-Training</span><a href="#top" style="flex-shrink:0">回到页首 ↑</a></footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const theme = document.querySelector("#theme");
+  function syncTheme() {
+    theme.textContent = root.dataset.theme === "dark" ? "浅色" : "深色";
+    theme.setAttribute("aria-label", "切换到" + theme.textContent + "模式");
+  }
+  syncTheme();
+  theme.onclick = () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    syncTheme();
+    try { localStorage.setItem("paperlog.theme", JSON.stringify(root.dataset.theme)); } catch {}
+  };
+  const save = document.getElementById("bookmark");
+  if (save) {
+    const home = document.querySelector(".row a");
+    if (document.referrer && /^https?:$/.test(location.protocol)) {
+      const from = new URL(document.referrer);
+      const index = new URL(home.href);
+      if (from.origin === index.origin &&
+          (from.pathname === index.pathname || from.pathname === new URL(".", index).pathname)) {
+        home.href = from.href;
+      }
+    }
+    const read = () => {
+      const ids = JSON.parse(localStorage.getItem("paperlog.bookmarks") || "[]");
+      if (!Array.isArray(ids)) throw new Error("Invalid bookmarks");
+      return new Set(ids);
+    };
+    function syncSave(toggle) {
+      try {
+        const ids = read(), id = save.dataset.id;
+        if (toggle) {
+          if (ids.has(id)) ids.delete(id); else ids.add(id);
+          localStorage.setItem("paperlog.bookmarks", JSON.stringify([...ids]));
+        }
+        save.textContent = ids.has(id) ? "已收藏" : "收藏";
+        save.setAttribute("aria-pressed", String(ids.has(id)));
+      } catch { save.textContent = "收藏不可用"; save.disabled = true; }
+    }
+    syncSave(false);
+    save.onclick = () => syncSave(true);
+    window.addEventListener("storage", e => { if (e.key === "paperlog.bookmarks") syncSave(false); });
+  }
+  const nav = document.querySelector(".toc");
+  const sections = [...document.querySelectorAll("article > section[id][data-nav]")];
+  const links = sections.map((s,i) => {
+    const a = document.createElement("a");
+    s.dataset.label = String(i+1).padStart(2,"0") + " / " + s.dataset.nav;
+    a.textContent = s.dataset.label;
+    a.href = "#" + encodeURIComponent(s.id);
+    nav.append(a);
+    return a;
+  });
+  let active = -1;
+  function update() {
+    let n = 0;
+    sections.forEach((s,i) => { if (s.getBoundingClientRect().top <= 110) n = i; });
+    if (window.innerHeight + window.scrollY >= root.scrollHeight - 2) n = sections.length-1;
+    if (n !== active && links[n]) {
+      if (links[active]) links[active].removeAttribute("aria-current");
+      links[n].setAttribute("aria-current", "location");
+      active = n;
+    }
+  }
+  update();
+  window.addEventListener("scroll", update, {passive:true});
+  window.addEventListener("resize", update);
+})();
+</script>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const clean = x => Math.abs(x)<1e-9 ? 0 : x;
+  const fixed = (x,n=3) => clean(x).toFixed(n).replace('-','−');
+  const signed = (x,n=3) => (clean(x)>0?'+':'') + fixed(x,n);
+  const pct = x => +(x*100).toFixed(3) + '%';
+  const select = (id,at) => [...$(id).children].forEach((btn,i) => btn.setAttribute('aria-pressed',String(i===at)));
+  const bind = (id,fn) => [...$(id).children].forEach((btn,i) => btn.onclick=()=>fn(i));
+  const task = [
+    {name:'数学', prompt:'计算 17 × 6，直接写出结果。', text:['1','0','2'],p:[.74,.58,.20],q:[.91,.58,.80],detail:'在前缀 10 后，学生采到了正确的 2，教师认为这个数字还可以更有把握。'},
+    {name:'指令遵循',prompt:'只写一个颜色词，不加标点。', text:['蓝','色','。'],p:[.31,.7,.52],q:[.31,.76,.02],detail:'前两个字构成了合适的颜色词，末尾的句号违反了格式要求。教师给句号的概率很低。'},
+    {name:'软件工程',prompt:'修复一个空列表取首元素时的异常。', text:['if',' not',' xs',':',' return None'],p:[.25,.08,.55,.9,.39],q:[.6,.72,.73,.96,.32],detail:'教师支持先判断列表是否为空，尤其鼓励生成 not。最后的返回值还要由接口约定和测试确认。'}
+  ];
+  let domain=0,step=0;
+  function walk(){
+    const t=task[domain];
+    select('domains',domain);
+    select('steps',step);
+    $('prompt').textContent=t.prompt;
+    $('prev').disabled=step===0;
+    $('next').disabled=step===3;
+    $('position').textContent=(step+1)+' / 4';
+    const A=t.p.map((p,i)=>Math.max(-5,Math.min(5,Math.log(t.q[i]/p))));
+    const lines=[
+      '根据已有的任务标签选择'+t.name+'教师，其他两位教师不参与本题。此时还没有教师示范答案。',
+      '学生从自己的分布依次采样。图中 p 是它在相应前缀下选中该词的概率，各列对应不同位置，不能横向相加。',
+      '教师读入学生写好的回答。对每个位置，教师只看前文，返回该词在此处的概率 q。'+t.detail,
+      '计算并裁剪每个位置的 ln(q / p)。正值鼓励，负值抑制，零值不给直接信号。把各位置的损失汇总后更新学生，教师权重保持不动。'
+    ];
+    let html='';
+    if(step===0){
+      html='<div class="teachers">'+task.map((r,i)=>'<div class="'+(i===domain?'chosen':'')+'"><span>'+r.name+'</span><small>'+(i===domain?'✓ 本题教师':'未调用')+'</small></div>').join('')+'</div>';
+    }else{
+      const row=(label,values)=>'<div class="tokens"><b>'+label+'</b>'+values.map(x=>'<span>'+x+'</span>').join('')+'</div>';
+      html='<div class="words" style="--cols:'+t.text.length+'">'+row('学生',t.text)+row('p',t.p.map(pct));
+      if(step>1)html+=row('q',t.q.map(pct));
+      if(step>2)html+=row('A',A.map(x=>'<b class="'+(x>0?'positive':x<0?'negative':'')+'">'+signed(x,2)+'</b>'));
+      html+='</div>';
+    }
+    $('scene').innerHTML=html;
+    $('explain').textContent=lines[step];
+  }
+  bind('domains',i=>{domain=i;step=0;walk()});
+  bind('steps',i=>{step=i;walk()});
+  $('prev').onclick=()=>{if(step>0)step--;walk()};
+  $('next').onclick=()=>{if(step<3)step++;walk()};
+  $('restart').onclick=()=>{domain=0;step=0;walk()};
+  walk();
+
+  const digits=['2','8','0'];
+  let at=0;
+  const bar=(v,hue,label,scale=1)=>'<span class="track '+hue+'"><i style="width:'+(v/scale*100)+'%"></i></span><span>'+label+'</span>';
+  $('samples').innerHTML=digits.map(d=>'<button type="button" class="barrow"><b>'+d+'</b><span class="bars"></span></button>').join('');
+  function dist(x){return [x,(1-x)*.75,(1-x)*.25]}
+  function calculate(){
+    const p=dist(Number($('studentProb').value)/1000);
+    const q=dist(Number($('teacherProb').value)/1000);
+    $('sp').textContent=pct(p[0]);
+    $('tp').textContent=pct(q[0]);
+    $('studentProb').setAttribute('aria-valuetext',pct(p[0]));
+    $('teacherProb').setAttribute('aria-valuetext',pct(q[0]));
+    select('samples',at);
+    [...$('samples').children].forEach((btn,i)=>{
+      btn.lastElementChild.innerHTML=bar(p[i],'blue',pct(p[i]))+bar(q[i],'teal',pct(q[i]));
+      btn.setAttribute('aria-label','数字 '+digits[i]+'，学生 '+pct(p[i])+'，教师 '+pct(q[i]));
+    });
+    const raw=Math.log(q[at]/p[at]);
+    const clipped=Math.min(5,Math.max(-5,raw));
+    const terms=p.map((v,i)=>v*Math.log(v/q[i]));
+    const kl=terms.reduce((s,v)=>s+v,0);
+    $('adv').textContent=signed(clipped);
+    $('adv').className=clipped>0?'positive':clipped<0?'negative':'';
+    $('kl').textContent=(kl>0 && kl<.0005?'< 0.0005':fixed(kl))+' nat';
+    $('calc').textContent='采到「'+digits[at]+'」  ln('+pct(q[at])+' / '+pct(p[at])+') = '+signed(raw)+(raw!==clipped?'，裁剪为 '+signed(clipped):'');
+    $('hint').textContent=clipped===0?'两个分布一致，逐词信号和反向 KL 都为零。':(clipped>0?'鼓励':'抑制')+'在这个前缀下选「'+digits[at]+'」。仅切换采样词时，完整分布不变，KL 也不变。';
+    const k=q.indexOf(Math.max(...q));
+    $('topk').textContent='当前 Top-1 为「'+digits[k]+'」。单项值 '+fixed(terms[k],4)+'，修正量 '+signed(q[k]-p[k],4)+'，修正后 '+fixed(terms[k]+q[k]-p[k],4)+'。';
+  }
+  bind('samples',i=>{at=i;calculate()});
+  $('studentProb').oninput=$('teacherProb').oninput=calculate;
+  $('equal').onclick=()=>{$('teacherProb').value=$('studentProb').value;calculate()};
+  function setP(a,b){at=0;$('studentProb').value=a;$('teacherProb').value=b;calculate()}
+  $('extreme').onclick=()=>setP(1,800);
+  $('resetProb').onclick=()=>setP(200,800);
+  calculate();
+
+  // The stored rows are the five raw benchmark accuracies and the reported aggregate in Table 2.
+  const data=[[45.42, 54.48, 42.69, 84.17, 35.8, 0], [54.79, 63.65, 78.4, 95.5, 51.2, 1], [52.71, 63.75, 75, 94.58, 48.8, 0.8818], [48.54, 61.88, 77.11, 95.8, 47.8, 0.7752], [51.56, 63.44, 80.95, 93.35, 45.8, 0.8241], [47.81, 59.58, 53.74, 88.79, 39.6, 0.328], [49.38, 63.96, 78.23, 95.81, 48.8, 0.8574], [51.46, 65.31, 77.89, 93.84, 50.4, 0.9373]];
+  const means=data.map(r=>[(r[0]+r[1])/2,(r[2]+r[3])/2,r[4]]);
+  const scores=means.map(r=>r.map((v,i)=>(v-means[0][i])/(means[1][i]-means[0][i])));
+  const names=['数学','指令遵循','软件工程'];
+  const descriptions=[
+    '仅做通用监督微调，作为所有领域的共同起点。',
+    '各列使用该领域专门训练的 RL 教师。三位教师分别构成对应领域的参照。',
+    '将三类任务放入同一批次做强化学习，每条样本保留本领域的奖励和优势计算。',
+    '依次练指令遵循、数学、软件工程，后一个阶段继承前一个阶段的权重。',
+    '用各领域教师生成的回答做离线监督微调。该方案在指令遵循上超过了教师，软件工程仍有较大差距。',
+    'Param-Merge (Avg.) 直接对各领域教师的权重做线性平均。',
+    'Param-Merge (Task Arithmetic) 合并各教师相对初始模型的参数改变量。这里的指令得分略高于教师。'
+  ];
+  function compare(){
+    const picker=$('baseline'),idx=Number(picker.value),name=picker.selectedOptions[0].text;
+    $('otherdesc').textContent=descriptions[idx];
+    $('othername').textContent=name;
+    const diffs=scores[7].map((v,i)=>v-scores[idx][i]);
+    $('pairs').innerHTML=names.map((n,i)=>{
+      const a=scores[7][i],b=scores[idx][i];
+      return '<div class="barrow"><b>'+n+'</b><span class="bars">'+bar(a,'blue',fixed(a,4),1.05)+bar(b,'other',fixed(b,4),1.05)+'</span></div>';
+    }).join('');
+    const diff=data[7][5]-data[idx][5],best=diffs.indexOf(Math.max(...diffs)),worst=diffs.indexOf(Math.min(...diffs));
+    $('overall').textContent='综合分  '+fixed(data[7][5],4)+' − '+fixed(data[idx][5],4)+' = '+signed(diff,4);
+    $('judgment').textContent=names.map((n,i)=>n+' '+signed(diffs[i],4)).join('，')+'。'+(diffs[best]<0?'三个领域都还有差距，最接近教师的是'+names[best]+'。':(diffs[worst]>0?'三个领域均有提升，':'')+'优势最大的是'+names[best]+'。');
+  }
+  $('baseline').onchange=compare;
+  compare();
+  function scrollProgress(){
+    const h=document.documentElement.scrollHeight-innerHeight;
+    $('progress').style.transform='scaleX('+(h>0?Math.min(1,Math.max(0,scrollY/h)):0)+')';
+  }
+  window.addEventListener('scroll',scrollProgress,{passive:true});
+  window.addEventListener('resize',scrollProgress);
+  document.querySelectorAll('details').forEach(elem=>elem.addEventListener('toggle',scrollProgress));
+  scrollProgress();
+})();
+
+</script>
+</body>
+</html>
