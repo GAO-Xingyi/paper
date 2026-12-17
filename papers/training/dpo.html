@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="从一对回答的偏好标签直接训练语言模型，省去单独拟合奖励模型与在线采样的步骤。">
+  <title>Direct Preference Optimization · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">Direct Preference Optimization: Your Language Model is Secretly a Reward Model</h1>
+      <div class="note">
+        <h2>一对回答能提供什么信息？</h2>
+        <p>对于同一个问题，标注者从两份回答中选出更喜欢的一份。传统的偏好学习流程通常先拟合奖励模型，再用它指导语言模型的更新。DPO 推导出一种直接使用这对回答训练语言模型的目标。</p>
+
+        <h2>参考模型为什么重要？</h2>
+        <p>先对优选回答计算当前模型与参考模型的对数概率之差，再对落选回答做同样的计算。两者相减，得到当前模型相对参考模型向优选回答倾斜了多少。DPO 用这个差值构造二分类损失。</p>
+        <p>假设两份回答的对数概率相对参考模型都增加了 1，它们之间的偏好差距就没有改变。若优选回答增加 1，落选回答保持不变，才会产生更有利的相对差。</p>
+
+        <h2>训练流程省掉了哪些步骤？</h2>
+        <p>在已有偏好样本上，微调时可以直接计算两份回答的概率，无需为每一步在线生成新的候选回答。数据覆盖仍然重要。如果两份回答都存在同一个事实错误，二者之间的偏好标签不会直接指出这个错误。</p>
+
+        <aside><b>阅读提示</b>阅读损失函数时先暂时忽略外层的 sigmoid，找出优选和落选回答各自相对参考模型的变化，再把温度系数放回去。</aside>
+        <noscript><a href="https://arxiv.org/abs/2305.18290">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

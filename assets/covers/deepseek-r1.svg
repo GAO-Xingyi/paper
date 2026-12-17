@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-125 -68 250 136" fill="none" stroke="#d86524" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.05">
+<path d="M-78 7 -47 -24" opacity="0.64" stroke-width="0.85"/>
+<path d="M-78 7 -47 7" opacity="0.64" stroke-width="0.85"/>
+<path d="M-78 7 -47 38" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 -24 -9 -40" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 -24 -9 -9" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 -24 -9 22" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 -24 -9 53" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 7 -9 -40" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 7 -9 -9" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 7 -9 22" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 7 -9 53" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 38 -9 -40" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 38 -9 -9" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 38 -9 22" opacity="0.64" stroke-width="0.85"/>
+<path d="M-47 38 -9 53" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 -40 33 -24" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 -40 33 7" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 -40 33 38" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 -9 33 -24" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 -9 33 7" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 -9 33 38" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 22 33 -24" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 22 33 7" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 22 33 38" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 53 33 -24" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 53 33 7" opacity="0.64" stroke-width="0.85"/>
+<path d="M-9 53 33 38" opacity="0.64" stroke-width="0.85"/>
+<path d="M33 -24 78 -10" opacity="0.64" stroke-width="0.85"/>
+<path d="M33 -24 78 24" opacity="0.64" stroke-width="0.85"/>
+<path d="M33 7 78 -10" opacity="0.64" stroke-width="0.85"/>
+<path d="M33 7 78 24" opacity="0.64" stroke-width="0.85"/>
+<path d="M33 38 78 -10" opacity="0.64" stroke-width="0.85"/>
+<path d="M33 38 78 24" opacity="0.64" stroke-width="0.85"/>
+<circle cx="-78" cy="7" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="-47" cy="-24" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="-47" cy="7" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="-47" cy="38" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="-9" cy="-40" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="-9" cy="-9" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="-9" cy="22" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="-9" cy="53" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="33" cy="-24" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="33" cy="7" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="33" cy="38" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="78" cy="-10" r="4.1" fill="#fff" opacity="1"/>
+<circle cx="78" cy="24" r="4.1" fill="#fff" opacity="1"/>
+<path d="M-78 7 -47 7 -9 -9 33 -24 78 -10" stroke-width="2.2"/>
+<circle cx="-78" cy="7" r="3.75" fill="#d86524" opacity="1"/>
+<circle cx="-47" cy="7" r="3.75" fill="#d86524" opacity="1"/>
+<circle cx="-9" cy="-9" r="3.75" fill="#d86524" opacity="1"/>
+<circle cx="33" cy="-24" r="3.75" fill="#d86524" opacity="1"/>
+<circle cx="78" cy="-10" r="3.75" fill="#d86524" opacity="1"/>
+<path d="M-47 -39 -47 54" opacity="0.54" stroke-dasharray="2.5 3.5" stroke-width="0.8"/>
+<path d="M33 -39 33 54" opacity="0.54" stroke-dasharray="2.5 3.5" stroke-width="0.8"/>
+</svg>

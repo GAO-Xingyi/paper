@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-125 -68 250 136" fill="none" stroke="#3564e9" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.05">
+<path d="M-52 -47 -52 54" opacity="0.54" stroke-dasharray="2.5 3.5" stroke-width="0.8"/>
+<path d="M-52 23 -28 34 -52 45 -76 34Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M-52 11 -28 22 -52 33 -76 22Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M-52 -1 -28 10 -52 21 -76 10Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M-52 -13 -28 -2 -52 9 -76 -2Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M-52 -25 -28 -14 -52 -3 -76 -14Z" fill="#3564e9" fill-opacity="0.12"/>
+<path d="M-47.2 -22.8 -71.2 -11.8" opacity="0.65" stroke-width="0.6"/>
+<path d="M-56.8 -22.8 -32.8 -11.8" opacity="0.65" stroke-width="0.6"/>
+<path d="M-42.4 -20.6 -66.4 -9.6" opacity="0.65" stroke-width="0.6"/>
+<path d="M-61.6 -20.6 -37.6 -9.6" opacity="0.65" stroke-width="0.6"/>
+<path d="M-37.6 -18.4 -61.6 -7.4" opacity="0.65" stroke-width="0.6"/>
+<path d="M-66.4 -18.4 -42.4 -7.4" opacity="0.65" stroke-width="0.6"/>
+<path d="M-32.8 -16.2 -56.8 -5.2" opacity="0.65" stroke-width="0.6"/>
+<path d="M-71.2 -16.2 -47.2 -5.2" opacity="0.65" stroke-width="0.6"/>
+<circle cx="-52" cy="44" r="2" fill="#3564e9" opacity="1"/>
+<path d="M0 -47 0 54" opacity="0.54" stroke-dasharray="2.5 3.5" stroke-width="0.8"/>
+<path d="M0 11 24 22 0 33 -24 22Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M0 -1 24 10 0 21 -24 10Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M0 -13 24 -2 0 9 -24 -2Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M0 -25 24 -14 0 -3 -24 -14Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M0 -37 24 -26 0 -15 -24 -26Z" fill="#3564e9" fill-opacity="0.12"/>
+<path d="M4.8 -34.8 -19.2 -23.8" opacity="0.65" stroke-width="0.6"/>
+<path d="M-4.8 -34.8 19.2 -23.8" opacity="0.65" stroke-width="0.6"/>
+<path d="M9.6 -32.6 -14.4 -21.6" opacity="0.65" stroke-width="0.6"/>
+<path d="M-9.6 -32.6 14.4 -21.6" opacity="0.65" stroke-width="0.6"/>
+<path d="M14.4 -30.4 -9.6 -19.4" opacity="0.65" stroke-width="0.6"/>
+<path d="M-14.4 -30.4 9.6 -19.4" opacity="0.65" stroke-width="0.6"/>
+<path d="M19.2 -28.2 -4.8 -17.2" opacity="0.65" stroke-width="0.6"/>
+<path d="M-19.2 -28.2 4.8 -17.2" opacity="0.65" stroke-width="0.6"/>
+<circle cx="0" cy="44" r="2" fill="#3564e9" opacity="1"/>
+<path d="M52 -47 52 54" opacity="0.54" stroke-dasharray="2.5 3.5" stroke-width="0.8"/>
+<path d="M52 23 76 34 52 45 28 34Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M52 11 76 22 52 33 28 22Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M52 -1 76 10 52 21 28 10Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M52 -13 76 -2 52 9 28 -2Z" fill="#3564e9" fill-opacity="0.1"/>
+<path d="M52 -25 76 -14 52 -3 28 -14Z" fill="#3564e9" fill-opacity="0.12"/>
+<path d="M56.8 -22.8 32.8 -11.8" opacity="0.65" stroke-width="0.6"/>
+<path d="M47.2 -22.8 71.2 -11.8" opacity="0.65" stroke-width="0.6"/>
+<path d="M61.6 -20.6 37.6 -9.6" opacity="0.65" stroke-width="0.6"/>
+<path d="M42.4 -20.6 66.4 -9.6" opacity="0.65" stroke-width="0.6"/>
+<path d="M66.4 -18.4 42.4 -7.4" opacity="0.65" stroke-width="0.6"/>
+<path d="M37.6 -18.4 61.6 -7.4" opacity="0.65" stroke-width="0.6"/>
+<path d="M71.2 -16.2 47.2 -5.2" opacity="0.65" stroke-width="0.6"/>
+<path d="M32.8 -16.2 56.8 -5.2" opacity="0.65" stroke-width="0.6"/>
+<circle cx="52" cy="44" r="2" fill="#3564e9" opacity="1"/>
+</svg>

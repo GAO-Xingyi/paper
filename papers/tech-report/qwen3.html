@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="在同一个模型中切换思考与非思考模式，用推理预算平衡回答质量与响应速度。">
+  <title>Qwen3 Technical Report · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">Qwen3 Technical Report</h1>
+      <div class="note">
+        <h2>什么时候值得多想一会儿？</h2>
+        <p>把一句英文译成中文和解一道竞赛题，通常需要的计算量差别很大。Qwen3 把两种回答方式放进同一个模型。面对简单请求，可以直接输出答案。需要多步推导时，模型先生成一段用于推理的文本，再给出最终答复。</p>
+
+        <h2>推理预算控制了什么？</h2>
+        <p>选择思考模式后，还有一个决定要做。允许模型在作答前生成多少个思考词元？报告在多个预算下反复测量模型表现。增加预算可以给模型留出检验中间结果的空间，也会推迟用户看到答案的时间。</p>
+        <p>例如，比较两套数学问答系统时，可以先固定同一批题和同一模型，分别记录每个预算下的正确率、思考长度和总耗时。这样才能看清多花的时间换来了多少正确答案。</p>
+
+        <h2>比较不同尺寸时要看什么？</h2>
+        <p>这一系列同时提供稠密模型和混合专家模型。稠密模型的参数规模比较直观，混合专家模型还要看每个词元实际激活的参数量。比较时也应区分大模型训练和小模型蒸馏，后者会利用大模型提供的学习信号。</p>
+
+        <aside><b>阅读提示</b>先看报告中关于思考预算的实验。在同一个分数附近，找出不同模型分别花了多少思考词元。</aside>
+        <noscript><a href="https://arxiv.org/abs/2505.09388">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="对比纯强化学习与加入冷启动数据的训练流程，观察模型如何学会自检、纠错和推理。">
+  <title>DeepSeek-R1 · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</h1>
+      <div class="note">
+        <h2>只给结果反馈，能学到怎样的推理？</h2>
+        <p>R1-Zero 从基础模型直接进入强化学习。在答案可以核验的任务上，训练程序检查答案是否正确、格式是否满足要求。随着训练推进，模型开始在部分回答中回看中间步骤，换一种方法重算。</p>
+
+        <h2>一组答案如何提供训练信号？</h2>
+        <p>GRPO 对同一个问题采样多份回答，比较各自的奖励与组内平均水平。相对表现更好的回答获得更积极的更新信号。这个设计省去了单独训练一个同规模价值模型的需要。</p>
+        <p>一个值得留意的边界情况是整组答案都错，且得到完全相同的奖励。此时单靠这组分数，很难判断哪次尝试更值得鼓励。</p>
+
+        <h2>R1 为什么加入冷启动？</h2>
+        <p>纯强化学习得到的长推理有时会混用语言，也可能难以阅读。R1 先用少量整理过的示例微调，再做面向推理的强化学习。之后筛选生成的回答，结合其他任务做监督微调和新一轮强化学习。</p>
+
+        <aside><b>阅读提示</b>阅读原文第 2 节时，把 R1-Zero 和 R1 的训练顺序分别画出来。再区分哪些步骤提高了答案正确率，哪些步骤改善了可读性。</aside>
+        <noscript><a href="https://arxiv.org/abs/2501.12948">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

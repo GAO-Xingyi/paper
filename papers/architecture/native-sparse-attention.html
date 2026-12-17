@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="将长序列压缩成粗粒度表示，再挑选关键区块细读，让稀疏注意力从预训练阶段就能生效。">
+  <title>Native Sparse Attention · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention</h1>
+      <div class="note">
+        <h2>长文里哪些位置需要细读？</h2>
+        <p>假设要从一篇几十页的报告里找出实验使用的显卡型号。只读问题附近的段落，可能漏掉很早出现的配置表。逐字回看全文又很昂贵。NSA 把这个问题拆成全局概览、重点回看和近邻阅读。</p>
+
+        <h2>三条分支怎样配合？</h2>
+        <p>压缩分支把连续的键和值汇总成更短的表示，用较少的位置覆盖全文。选择分支借助压缩注意力的分数，定位值得回看的原始区块，读取其中更细的词元信息。滑动窗口分支单独保留最近一段上下文。</p>
+        <p>每条分支分别计算注意力。模型根据当前位置学出各分支的门控权重，再合并它们的输出。单独给局部内容留出分支，有助于其余分支学习远距离依赖。</p>
+
+        <h2>为什么要按块选择？</h2>
+        <p>零散读取少数位置虽然减少了算术运算，却可能让 GPU 花大量时间处理不连续的内存访问。论文把选择的粒度和计算核的访存方式一起设计，并从预训练起就使用稀疏结构。</p>
+
+        <aside><b>阅读提示</b>对照原文图 2，分别追踪三个分支使用的键和值。再看长序列实验中预填充、逐词解码与反向传播各自的耗时。</aside>
+        <noscript><a href="https://arxiv.org/abs/2502.11089">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="拆解混合专家模型的训练成本，理解专家负载均衡、多词元预测和 FP8 混合精度训练。">
+  <title>DeepSeek-V3 Technical Report · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">DeepSeek-V3 Technical Report</h1>
+      <div class="note">
+        <h2>一次前向计算会用到多少参数？</h2>
+        <p>DeepSeek-V3 共包含 6710 亿参数，处理每个词元时约激活 370 亿。混合专家层把输入送到一部分专家，使模型可以保留更大的参数容量。部署时，完整权重需要的存储和单次计算的开销要分别估计。</p>
+
+        <h2>如何让不同专家都有活干？</h2>
+        <p>当大量词元涌向少数专家，负责这些专家的设备会拖慢整个步骤。报告给专家的路由选择分数引入可调偏置，让过忙的专家在下一步更少被选中，空闲专家更容易获得任务。</p>
+        <p>注意偏置参与的是专家选择。合并专家输出时，模型仍使用原本的亲和分数。报告也保留了用于控制单条序列内极端失衡的较小辅助项。</p>
+
+        <h2>训练成本还花在哪里？</h2>
+        <p>多词元预测让模型在一个位置学习更多后续信息。与此同时，训练系统采用 FP8 混合精度，并安排计算与跨设备通信重叠。理解成本数字时，需要区分模型更新所需的计算、数据传输和等待时间。</p>
+
+        <aside><b>阅读提示</b>对照原文的总参数与激活参数两列，再看路由和并行策略。前者有助于估算存储需求，后者有助于理解每一步的计算与通信。</aside>
+        <noscript><a href="https://arxiv.org/abs/2412.19437">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

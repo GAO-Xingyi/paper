@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="从机器翻译出发，理解 Transformer 如何通过多头注意力和位置编码并行处理序列。">
+  <title>Attention Is All You Need · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">Attention Is All You Need</h1>
+      <div class="note">
+        <h2>怎样让远距离的词直接交换信息？</h2>
+        <p>在机器翻译里，确定一个代词指向谁，往往要回看前面的名词。自注意力为每个位置构造查询、键和值。查询与其他位置的键计算相似度，归一化后的权重决定从各处取回多少值信息。</p>
+
+        <h2>为什么需要多个注意力头？</h2>
+        <p>每个头使用自己的投影矩阵，在较小的表示空间里计算注意力。一个位置由此可以同时聚合多种上下文信息。各个头的结果拼接后再通过一次线性变换，送入后续网络。</p>
+        <p>如果没有额外的顺序信息，单靠内容匹配很难区分相同词语的不同排列。论文把位置编码加到输入表示里，让模型能够利用词元在序列中的位置。</p>
+
+        <h2>哪些计算可以并行？</h2>
+        <p>训练时目标序列已知，解码器使用因果掩码屏蔽未来的位置，可以同时计算多个位置的预测。真正生成译文时，下一个输入依赖刚生成的词元，仍需逐步解码。</p>
+
+        <aside><b>阅读提示</b>对照原文图 1 标出编码器自注意力、解码器带掩码的自注意力和跨注意力，再分别指出每处查询、键和值的来源。</aside>
+        <noscript><a href="https://arxiv.org/abs/1706.03762">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

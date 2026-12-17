@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="让输入决定哪些信息写入状态、哪些可以遗忘，以线性复杂度处理长序列。">
+  <title>Mamba · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">Mamba: Linear-Time Sequence Modeling with Selective State Spaces</h1>
+      <div class="note">
+        <h2>怎么记住很早以前出现的关键信息？</h2>
+        <p>想象一串很长的字符流，只有带标记的字符才需要在结尾复述。模型需要在遇到标记时写入信息，经过大量无关字符时保持记忆。固定的状态更新规则难以同时满足这两个要求。</p>
+
+        <h2>让输入参与决定状态更新</h2>
+        <p>Mamba 让状态空间模型中的部分参数随输入变化。同一个状态可以在某一步吸收新的内容，在另一步保留已有信息。论文用选择性复制等任务，展示这种内容依赖的更新规则能解决哪些困难。</p>
+
+        <h2>训练时怎样利用并行计算？</h2>
+        <p>输入相关的参数让固定卷积的实现方式不再适用。作者利用并行扫描来组合一段段状态更新，并针对 GPU 存储层级组织中间计算。生成时则逐步更新状态，不需要为每个历史位置单独保留一份键和值。</p>
+
+        <aside><b>阅读提示</b>在固定模型宽度下分别考察序列长度翻倍时的运算量和推理状态大小。这两个量解释了长序列建模的不同成本。</aside>
+        <noscript><a href="https://arxiv.org/abs/2312.00752">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

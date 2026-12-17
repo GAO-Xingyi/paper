@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="冻结原始权重，只训练两个小矩阵表示权重的变化，让多个下游任务共享一份基础模型。">
+  <title>LoRA · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">LoRA: Low-Rank Adaptation of Large Language Models</h1>
+      <div class="note">
+        <h2>微调时真正需要保存什么？</h2>
+        <p>假设十个任务共用一个大模型，完整微调会为每个任务生成一套新的权重。LoRA 冻结预训练权重 W，只为特定层学习一个增量。不同任务可以共享基础权重，分别保存自己的增量参数。</p>
+
+        <h2>用两个窄矩阵表示一次更新</h2>
+        <p>将权重增量写成两个矩阵的乘积 ΔW = BA。对一个 4096 × 4096 的权重矩阵，取秩为 8，两个矩阵各包含 4096 × 8 个参数，一共 65,536 个。原矩阵则有 16,777,216 个参数。</p>
+        <p>这个例子里，该层需要训练的参数变为原来的 1/256。基础权重仍需参与前向计算，整个模型的显存消耗还包括激活值、梯度和优化器状态。</p>
+
+        <h2>推理时如何使用增量？</h2>
+        <p>当任务固定时，可以把按比例缩放后的增量加到基础权重上，再用合并后的矩阵执行推理。若部署需要频繁切换任务，也可以保留独立的小矩阵，按需加载。</p>
+
+        <aside><b>阅读提示</b>比较不同实验时，既要看秩，也要看哪些层、哪些投影矩阵使用了 LoRA。两者一起决定可训练参数量。</aside>
+        <noscript><a href="https://arxiv.org/abs/2106.09685">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

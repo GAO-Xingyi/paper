@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="大语言模型与 AI 系统的论文阅读笔记，按技术报告、训练、模型架构和基础设施分类。">
+  <title>Paperlog · 论文库</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/common.js"></script>
+  <script defer src="assets/papers.js"></script>
+  <script defer src="assets/landscape.js"></script>
+  <script defer src="assets/library.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="intro">
+        <h1 lang="en">Paper Archive<span>.</span></h1>
+        <p>大语言模型与 AI 系统的论文阅读笔记</p>
+        <div class="search">
+          <i data-icon="search"></i>
+          <input id="query" type="search" aria-label="搜索论文" autocomplete="off" placeholder="搜索论文、作者或关键词…" spellcheck="false">
+          <kbd>/</kbd>
+          <button type="button" aria-label="清空搜索" class="icon-btn" hidden id="clear" data-icon="close"></button>
+        </div>
+      </div>
+      <div class="drawing" aria-hidden="true">
+        <svg id="landscape" viewBox="0 0 660 260"></svg>
+      </div>
+    </section>
+    <section aria-label="论文目录" id="catalog">
+      <div class="toolbar">
+        <div class="categories" role="group" aria-label="论文分类"></div>
+        <div class="tools">
+          <span class="sr-only" id="count" role="status"></span>
+          <label for="sort" class="sort">
+            <i data-icon="sort"></i>
+            <span id="ordering">最新发布</span>
+            <i data-icon="down"></i>
+            <select id="sort" aria-label="排序方式">
+              <option value="new">最新发布</option>
+              <option value="old">最早发布</option>
+              <option value="az">标题 A–Z</option>
+            </select>
+          </label>
+          <div class="toggle" role="group" aria-label="视图">
+            <button class="icon-btn" aria-label="网格视图" data-view="grid" data-icon="grid" title="网格视图"></button>
+            <button class="icon-btn" aria-label="列表视图" data-view="list" data-icon="list" title="列表视图"></button>
+          </div>
+        </div>
+      </div>
+      <div class="results"></div>
+      <div class="empty" hidden>
+        <i data-icon="search"></i>
+        <h2></h2>
+        <p></p>
+        <button id="reset" class="action"></button>
+      </div>
+      <noscript>请启用 JavaScript 查看论文索引，或通过仓库中的 papers 目录直接阅读各篇笔记。</noscript>
+    </section>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="追踪预训练数据扩展、监督微调与多阶段强化学习如何影响指令遵循和长文本生成。">
+  <title>Qwen2.5 Technical Report · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">Qwen2.5 Technical Report</h1>
+      <div class="note">
+        <h2>从 7 万亿到 18 万亿词元</h2>
+        <p>Qwen2.5 将高质量预训练数据规模从前一代的 7 万亿词元扩展到 18 万亿。可以把预训练看作模型接触事实、语法、数学和代码模式的阶段。数据规模改变时，内容组成和筛选标准也会影响最后的表现。</p>
+
+        <h2>模型如何学会按要求回答？</h2>
+        <p>报告在后训练中使用了超过一百万条监督微调样本，并引入多阶段强化学习。读实验时，可以特别留意三个容易区分的能力，即遵守格式要求、处理结构化数据和持续生成长文本。</p>
+
+        <h2>怎样设计一个小型对照？</h2>
+        <p>给基础模型和指令模型同一份表格，要求提取三列并按指定顺序输出 JSON。分别统计字段是否正确、格式是否可解析以及有没有漏行。这样能看出模型在哪一步失败，即使它给出的文字解释十分流畅。</p>
+
+        <aside><b>阅读提示</b>先确认评测对象是基础版、指令版还是托管版，再比较结果。参数量、量化方式和提示模板也会影响一次对照的解释。</aside>
+        <noscript><a href="https://arxiv.org/abs/2412.15115">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

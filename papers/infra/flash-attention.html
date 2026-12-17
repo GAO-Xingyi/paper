@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="分块计算精确注意力，在片上合并中间结果，减少 GPU 显存与片上存储之间的数据搬运。">
+  <title>FlashAttention · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</h1>
+      <div class="note">
+        <h2>为什么注意力会占用大量显存？</h2>
+        <p>标准注意力计算会产生一张分数表。序列长度翻倍时，表格大小变为四倍。如果把这张表以及归一化后的结果反复写入和读出 GPU 显存，即使矩阵乘法本身很快，数据搬运仍可能成为瓶颈。</p>
+
+        <h2>分块以后怎样算对 softmax？</h2>
+        <p>计算核每次取一小块查询、键和值放到片上。对每一行，持续维护到目前为止的最大分数、归一化所需的指数和与输出累积量。新块带来更大的最大值时，先把旧结果换算到新的尺度，再合并当前块。</p>
+        <p>这样所有区块都能对最终结果作出贡献，整个过程中无需将完整的注意力矩阵存到显存。这里的精确指保留原有的数学运算目标，浮点加法顺序不同仍可能产生微小误差。</p>
+
+        <h2>为什么反向传播愿意重算？</h2>
+        <p>保存前向传播中每个位置对的结果会占据大量空间。利用保留的统计量在反向阶段按块恢复部分中间值，可以用额外的计算换取更少的显存访问。</p>
+
+        <aside><b>阅读提示</b>分别记录算术运算量、显存占用与显存读写量。精确全注意力仍然要处理二次规模的位置对。</aside>
+        <noscript><a href="https://arxiv.org/abs/2205.14135">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

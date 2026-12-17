@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="用可组合的缓存布局和动态调度，让同一套注意力引擎适配不同长度的推理请求。">
+  <title>FlashInfer · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving</h1>
+      <div class="note">
+        <h2>为什么每轮解码的工作量都不一样？</h2>
+        <p>推理服务持续接收新请求，已完成的请求则退出批次。即使某一轮只有几条请求，它们的上下文长度也可能相差几个数量级。若每个请求只分给一个计算单元，短请求早已结束，长请求仍在读取缓存。</p>
+
+        <h2>让不同布局共用一套表达方式</h2>
+        <p>FlashInfer 用块稀疏的形式描述注意力计算所需的数据块。对连续存放、分页存放或多个请求共享的 KV 缓存，可以组合不同的格式来组织访问。这样，计算核能更直接地利用已有的数据布局。</p>
+
+        <h2>哪些工作要等到请求到达？</h2>
+        <p>注意力的变体可以先用模板描述，再按需求即时编译。等一批请求到达后，调度器依据实际长度分配工作量。论文还讨论了如何让这种动态调度与偏好静态执行配置的 CUDA Graph 协同工作。</p>
+
+        <aside><b>阅读提示</b>把实验中的单个注意力计算核耗时和用户感受到的相邻词元间隔分开看。后者还受到调度和模型其余算子的影响。</aside>
+        <noscript><a href="https://arxiv.org/abs/2501.01005">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>

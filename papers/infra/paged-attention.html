@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="借用操作系统的分页思路，按需分配和共享 KV 缓存，减少大模型推理中的显存浪费。">
+  <title>PagedAttention / vLLM · Paperlog</title>
+  <link rel="icon" href="../../assets/mark.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/common.js"></script>
+  <script defer src="../../assets/papers.js"></script>
+  <script defer src="../../assets/note.js"></script>
+</head>
+<body>
+  <header class="masthead"></header>
+  <main class="reading wrap">
+    <a class="return" href="../../index.html"><i data-icon="back"></i>返回论文库</a>
+    <article>
+      <h1 lang="en">Efficient Memory Management for Large Language Model Serving with PagedAttention</h1>
+      <div class="note">
+        <h2>为什么预留显存会限制并发？</h2>
+        <p>请求开始时通常不知道它最后会生成多少词元。若按最大长度给每条请求预留一整段连续的 KV 缓存，短回答会空出大块显存。即使还有足够的总空闲容量，也可能很难找到一段合适的连续空间。</p>
+
+        <h2>一个长度为 10 的例子</h2>
+        <p>假设每个物理块容纳 4 个词元。长度为 10 的序列只需 3 块，它们可以位于编号 7、2、11 的物理位置。块表记录逻辑顺序，注意力计算按表找到每一段缓存。</p>
+        <p>接下来生成两个词元，可以直接填满第三块。到第 13 个词元时才需要再申请一块。这个例子中，最后一个块至多空出 3 个位置。</p>
+
+        <h2>共享前缀怎样节省空间？</h2>
+        <p>同一个提示词生成多条候选回答时，多个逻辑序列可以引用相同的前缀块。写入会影响其他序列的共享块时，系统再通过写时复制拆分它们。论文把这种管理方式用在了 vLLM 服务系统中。</p>
+
+        <aside><b>阅读提示</b>读吞吐量曲线时同时检查延迟约束。把单个请求的解码速度与显存节省后能接纳的并发请求数分开比较。</aside>
+        <noscript><a href="https://arxiv.org/abs/2309.06180">查看 arXiv 原文</a></noscript>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"></footer>
+</body>
+</html>
