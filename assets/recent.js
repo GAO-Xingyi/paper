@@ -16,6 +16,7 @@ const updateRecent = (() => {
     if (!current) return;
     link.href = paperPath(current);
     link.querySelector('strong').textContent = current.short;
+    link.querySelector('span').textContent = current.summary;
     link.title = current.title;
     link.setAttribute('aria-label', '打开 '+current.short);
     stamp.dateTime = current.updated;

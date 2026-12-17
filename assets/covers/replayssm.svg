@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-125 -68 250 136" fill="none" color="#7744d4" stroke="currentColor" stroke-linejoin="round">
+<defs>
+<g id="face"><path d="M0 0h40v40H0z" fill="currentColor" fill-opacity=".12"/><path d="M8 0v40M16 0v40M24 0v40M32 0v40M0 8h40M0 16h40M0 24h40M0 32h40" stroke-width=".6"/></g>
+<g id="block"><use href="#face" transform="matrix(.86 -.36 0 1 0 0)"/><use href="#face" transform="matrix(-.86 -.36 0 1 0 0)"/><use href="#face" transform="matrix(.86 -.36 -.86 -.36 0 0)"/></g>
+<g id="pane"><path d="M0 0l-29-12v40L0 40Z" fill="currentColor" fill-opacity=".13"/><path d="M0 8l-29-12M0 16l-29-12M0 24l-29-12M0 32l-29-12" stroke-width=".5"/></g>
+</defs>
+<path d="M-99 18 77-48M-54 55 99-1" stroke-dasharray="3 4" opacity=".5"/>
+<use href="#block" transform="translate(-54 7)"/>
+<use href="#pane" x="20" y="-20"/><use href="#pane" x="31" y="-24"/><use href="#pane" x="42" y="-28"/><use href="#pane" x="53" y="-32"/>
+<use href="#block" transform="translate(81 -30) scale(.34)"/>
+<path d="M53 15v11l-67 26-13-5m6-2-6 2 2 6M57-18l10-4-4-3m4 3-2 5"/>
+<circle cx="53" cy="15" r="1.7" fill="currentColor"/>
+</svg>
