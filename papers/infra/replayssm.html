@@ -10,7 +10,7 @@
 <meta name="keywords" content="推理加速, Mamba-2, Gated DeltaNet, GDN, 状态空间模型, 投机解码, vLLM, HBM, 状态量化">
 <meta name="paper:cover" content="assets/covers/replayssm.svg">
 <script>try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem("paperlog.theme"))||"light"}catch{}</script>
-<meta name="description" content="用检查点和输入缓冲区减少 SSM 状态写回，逐步推演显存流量、投机回滚与量化误差。">
+<meta name="description" content="为什么固定大小的状态也会拖慢解码？从显存流量到投机回滚，对比 ReplaySSM、vLLM 和 STree。">
 <meta name="theme-color" content="#fafbfe">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M1 9 16 1l15 8-15 8z' fill='%23f05a18'/%3E%3Cpath d='m1 16 5-2.7 10 5.4 10-5.4 5 2.7-15 8zM1 23l5-2.7 10 5.4 10-5.4 5 2.7-15 8z' fill='%23292a29'/%3E%3C/svg%3E">
 <style>:root{--paper:#f5f6fa;--ink:#1c1d1c;--sub:#545650;--muted:#70726c;--accent:#184ef1;--link:#093ace;--rust:#093edf;--quiet:#f5f4ef;--line:#deded5;--warm:#e7ecfe;--mono:"SF Mono","SFMono-Regular",Menlo,Consolas,monospace;--serif:"Times New Roman","Songti SC",serif;--nav:70px}
@@ -602,6 +602,112 @@ td:last-child{color:var(--link);font-weight:600}
 }
 @media print{.highlights,.ledger,.matrix,.ring,.curve{break-inside:avoid}}
 
+/* Problem statement and comparison figures */
+.thesis{font-size:18px;line-height:1.9;margin:17px 0 0;max-width:990px}
+.thesis strong,.why-copy strong,.note strong{color:var(--ink);font-weight:610}
+.why-grid,.latency-study{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5%;margin-top:32px;align-items:center}
+.why-copy h3:not(:first-child){margin-top:22px}
+.why-copy p,.problems p,.latency-study p,.compare-head p{font-size:15px;line-height:1.87;margin-top:10px}
+.bottleneck,.contest,.latency-box{padding:26px 30px}
+.why-select,.why-select label,.io-name,.contest-top,.ops-key,.ops-key span,.op-label{display:flex;align-items:center}
+.why-select{flex-wrap:wrap;gap:8px 20px;margin:16px 0 22px}
+.why-select label{font-size:14px;gap:9px}
+.why-select select,.contest-top select{padding:5px 9px}
+.io-name,.contest-top{justify-content:space-between;gap:10px}
+.io-name{font-size:14px;color:var(--sub);margin:14px 0 6px}
+.io-name b{font:600 15px var(--mono);color:var(--ink)}
+.io-bar,.op-bar{background:var(--quiet);border-radius:4px;overflow:hidden}
+.io-bar span{display:block;height:17px;background:var(--accent);transition:width .2s}
+#kvBar{background:var(--solid)}
+#ioResult,#opSummary{font-size:15px;line-height:1.78;color:var(--link);font-weight:550;margin-top:22px;border-top:1px solid var(--line);padding-top:15px}
+.bottleneck .foot,.contest .foot,.latency-study .foot{margin-top:10px;font-size:13px;line-height:1.76}
+.problems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;margin-top:32px;padding-top:25px;border-top:1px solid var(--line)}
+.problems div{display:flex;flex-direction:column}
+.problems h3{font-size:18px}
+.problems p{margin:8px 0 12px}
+.problems a{font-size:14px;align-self:flex-start;font-weight:550;color:var(--link);margin-top:auto}
+.problems a:hover{text-decoration:underline;text-underline-offset:4px}
+.compare-head{margin:34px 0 20px;padding-top:7px}
+.compare-head p{max-width:930px}
+.contest-top{margin-bottom:10px;flex-wrap:wrap}
+.sweep-caption{font-size:13px;line-height:1.7;margin:0 0 14px;color:var(--sub)}
+.ops-key{gap:18px;font-size:13px;color:var(--sub)}
+.ops-key span{gap:7px}
+.ops-key span::before{content:"";width:11px;height:11px;border-radius:2px;background:var(--solid)}
+.ops-key span+span::before{background:var(--accent)}
+.contest-head,.method{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 130px;align-items:center;column-gap:3%}
+.contest-head{font-size:13px;color:var(--muted);padding-bottom:8px}
+.contest-head span:last-child,.measured{text-align:right}
+.method{padding:13px 0;border-top:1px solid var(--line)}
+.method b{display:block;font-weight:600;line-height:1.4}
+.method.highlight b,.method.highlight .measured{color:var(--link)}
+.method small{display:block;margin-top:3px;color:var(--muted);font-size:13px;line-height:1.55}
+.op-label{gap:13px}
+.op-bar{display:flex;flex:1;gap:0;height:14px}
+.op-bar span{background:var(--solid)}
+.op-bar span+span{background:var(--accent)}
+.op-label em,.measured{font:14px var(--mono);white-space:nowrap}
+.op-label em{min-width:8em;text-align:right;font-family:inherit}
+.measured small{display:none}
+.latency-box h3{font-size:17px}
+.latency-box table{margin-top:16px;table-layout:fixed}
+.latency-box th:first-child{width:40%}
+.latency-box tbody th{background:transparent}
+.latency-box td,.latency-box th{font-size:14px;line-height:1.65;padding:11px 7px}
+.latency-box td{font-weight:600;color:var(--link);white-space:nowrap}
+#standard{margin-top:36px;padding-top:30px;border-top:1px solid var(--line)}
+#standard h3{font-size:21px}
+@media(min-width:1001px) and (max-width:1220px){
+  .headbar nav{gap:19px}
+  .headbar nav a{font-size:13px}
+}
+@media(max-width:1000px){
+  .why-grid,.latency-study{gap:3%;grid-template-columns:1fr 1.1fr}
+  .bottleneck,.contest,.latency-box{padding:20px}
+  .latency-box td,.latency-box th{font-size:13px;padding:9px 4px}
+  .method b{font-size:14px}
+  .op-label{display:block}
+  .op-label em{font-size:13px}
+  .op-bar{height:11px;margin-top:3px}
+  .contest-head,.method{grid-template-columns:1.3fr .8fr 110px}
+  .problems{gap:3%}
+}
+@media(max-width:850px){
+  .why-grid,.latency-study,.problems{grid-template-columns:1fr;gap:23px}
+  .why-select{justify-content:flex-start}
+  .problems p{margin:6px 0}
+  .problems div{display:block}
+}
+@media(max-width:730px){
+  .thesis{font-size:16px}
+  .why-grid,.latency-study,.compare-head{margin-top:22px}
+  .why-copy p,.problems p,.latency-study p,.compare-head p,#opSummary,#ioResult{font-size:14px}
+  .bottleneck,.contest,.latency-box{padding:17px}
+  .bottleneck .foot,.contest .foot,.latency-study .foot{font-size:12px}
+  .contest-head{display:none}
+  .method{grid-template-columns:minmax(0,1fr) auto;gap:9px 12px}
+  .method>div:first-child{grid-column:1/-1}
+  .op-label{display:flex;flex-direction:column-reverse;align-items:stretch;gap:4px}
+  .op-label em{text-align:left;line-height:1.5;min-width:0}
+  .op-bar{flex:none;height:12px}
+  .method small{font-size:12px}
+  .measured{font-size:13px}
+  .measured small{display:block;margin:0 0 4px;font:11px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+  .contest-top{flex-direction:column-reverse;align-items:flex-start}
+  .latency-box td,.latency-box th{font-size:12px;padding:8px 3px}
+  .latency-box th:first-child{width:35%}
+  .why-select{gap:10px 16px}
+  .why-select label{font-size:13px;gap:6px}
+  .why-select select{font-size:13px;padding:5px 6px}
+}
+@media(max-width:390px){
+  .latency-box,.bottleneck,.contest{padding:13px}
+  .io-name,.io-name b{font-size:13px}
+  .why-select{gap:5px 9px}
+  .why-select label{font-size:12px}
+  .latency-box td,.latency-box th{font-size:11.5px}
+}
+
 </style>
 <noscript><style>#watch,.player .keys,#defaultLength,#toggle{display:none}input,select,button{pointer-events:none}noscript{display:block;margin-top:15px;font-size:14px;color:var(--muted)}</style></noscript>
 </head>
@@ -625,11 +731,12 @@ td:last-child{color:var(--link);font-weight:600}
 <a class="brand home-link" aria-label="返回 Paperlog 论文库" href="../../index.html"><svg aria-hidden="true"><use href="#logo"></use></svg>Paperlog</a>
 <nav aria-label="文章章节" id="nav">
 <a href="#overview" aria-current="location">概览</a>
+<a href="#motivation">问题背景</a>
 <a href="#demo">解码演示</a>
 <a href="#math">公式推导</a>
 <a href="#cost">窗口开销</a>
 <a href="#more">进阶应用</a>
-<a href="#bench">实验结果</a>
+<a href="#bench">实验对比</a>
 </nav>
 <div class="headlinks">
 <button class="plain" id="keep" disabled aria-label="收藏论文" title="收藏论文"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" stroke-linejoin="round"/></svg></button>
@@ -644,11 +751,11 @@ td:last-child{color:var(--link);font-weight:600}
 <div class="eyebrow"><a href="../../index.html?category=infra">← infra</a> <b>/</b> 论文图解 <b>·</b> 2026.10.09</div>
 <h1>Replay<span>SSM</span></h1>
 <h2>缓存输入，按需写回状态</h2>
-<p>状态空间模型（SSM）每生成一个 token，都要把整块状态写回显存吗？ReplaySSM 把状态拆成一份检查点和一段近期输入。普通步只追加输入，窗口填满时再更新检查点。</p>
+<p>高并发解码时，GPU 可能把更多时间花在读写历史状态上。ReplaySSM 保留一份检查点，再缓存最近几步的输入。每步都计算输出，等窗口填满才写回整块状态。</p>
 <div class="authors">Ze-Wei Liou 等 <b>·</b> <a href="https://arxiv.org/pdf/2610.13778" target="_blank" rel="noopener">arXiv 2610.13778 ↗</a></div>
 <div class="hero-cta">
 <a href="#demo" class="primary" id="watch"><svg class="ico"><use href="#play"></use></svg>播放演示</a>
-<a href="#math" class="secondary">查看公式推导<svg class="ico"><use href="#down"></use></svg></a>
+<a href="#motivation" class="secondary">为什么需要重放<svg class="ico"><use href="#down"></use></svg></a>
 </div>
 </div>
 <figure class="hero-figure"><svg class="hero-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 668 425" role="img" aria-labelledby="hero-title hero-desc">
@@ -687,10 +794,46 @@ td:last-child{color:var(--link);font-weight:600}
 <a href="#cost"><b>−41.9%</b><span>单头显存流量估算 · L = 16</span></a>
 <a href="#bench"><b>1.20–1.47×</b><span>标准解码端到端加速 · B = 256</span></a>
 </div>
+<section id="motivation" class="block">
+<div class="wrap">
+<h2><span class="num">01</span>状态大小固定，解码为什么还会慢？</h2>
+<p class="thesis">ReplaySSM 要减少的是<strong>每生成一个词元，GPU 都要读写整块历史状态的开销</strong>。只要能从较早的状态和最近几步的输入还原历史，模型就能照常给出每一步的输出，隔几步才把完整状态写回显存。</p>
+<div class="why-grid">
+<div class="why-copy">
+<h3>每生成一个词元，同一份状态就要读写一遍</h3>
+<p>注意力层把过去每个词元的键和值留在 KV 缓存里。为了控制长文本的缓存开销，混合模型会将部分注意力层换成状态空间模型（SSM）层。SSM 把历史压缩进固定大小的矩阵，即使上下文翻倍，矩阵也不会变大。</p>
+<p>处理已知的提示词时，模型可以分块并行计算。进入自回归解码后，下一步的输入取决于刚生成的词元。常规实现每一步都从高带宽显存（HBM）读出矩阵，对每个元素做少量乘加，再将整张矩阵写回，留给下一步读取。</p>
+<h3>为什么在混合模型和大批量服务中尤其明显？</h3>
+<p>以 Nemotron-3-Super 为例，它有 40 层 Mamba-2 和 8 层注意力。每条请求在每个 Mamba-2 层都有一份 4 MiB 的 FP32 状态。一次读、一次写，40 层合计就要搬运 <strong>320 MiB</strong>，哪怕只生成一个词元。</p>
+<p>批量增大时，多条请求能共用同一份模型权重，却各有各的历史状态。256 条请求一起前进一步，单是 SSM 状态就要读写 <strong>80 GiB</strong>。这是一步内搬运的数据总量，同一份状态读一次、写一次，都会计入流量。</p>
+</div>
+<figure class="box bottleneck">
+<div class="kicker">常规解码 · 每步流量估算</div>
+<h3>改一改上下文，哪一边搬得更多？</h3>
+<div class="why-select">
+<label>上下文长度<select id="contextSize"><option value="8">8K</option><option value="32" selected>32K</option><option value="80">80K</option><option value="128">128K</option></select></label>
+<label>批量大小<select id="serviceBatch"><option>1</option><option>32</option><option>128</option><option selected>256</option></select></label>
+</div>
+<div class="io-name"><span>SSM 状态 · 40 层读写</span><b id="stateBytes">80 GiB</b></div>
+<div class="io-bar"><span id="stateBar" style="width:100%"></span></div>
+<div class="io-name"><span>KV 缓存 · 8 层读取</span><b id="kvBytes">32 GiB</b></div>
+<div class="io-bar"><span id="kvBar" style="width:40%"></span></div>
+<figcaption id="ioResult" aria-live="polite">32K 上下文下，SSM 状态流量是 KV 缓存的 2.5 倍。批量大小会同时放大两边的流量。</figcaption>
+<p class="foot">每条请求等长，1K = 1,024 个词元。每层注意力读出每个历史词元 0.5 KiB 的 FP8 键值。只计算这两类数据，不含模型权重等其他流量。</p>
+</figure>
+</div>
+<p class="note">在这款模型上，两边的<strong>估算字节数</strong>在 80K 时相等。作者用单张 B300、批量 256 测到，两类层的<strong>实际耗时</strong>到约 100K 才接近。两者的计算核利用显存带宽的效率不同。参见<a href="https://arxiv.org/pdf/2610.13778#page=2" target="_blank" rel="noopener">图 1</a>与<a href="https://arxiv.org/pdf/2610.13778#page=21" target="_blank" rel="noopener">附录 C.2</a>。</p>
+<div class="problems">
+<div><h3>步步写回，带宽吃紧</h3><p>常规 Mamba-2 用 FP32 存储状态时，每搬运 1 字节只做约 0.63 次浮点运算。ReplaySSM 仍然每步读检查点，但普通步只写小得多的输入记录，等窗口填满再写回矩阵。</p><a href="#demo">逐步看读写次数 →</a></div>
+<div><h3>候选被拒，历史很难退回</h3><p>一次验证 4 个词元，只接受前 2 个时，合并了 4 个词元的矩阵没法直接截短。常规 vLLM 在每个候选位置都保存快照。ReplaySSM 保留输入顺序，把有效边界移到第 2 条即可。</p><a href="#comparison">比较各算法的开销 →</a></div>
+<div><h3>降低精度，误差会传下去</h3><p>如果下一步从刚量化过的矩阵继续算，舍入误差也会进入后续更新。ReplaySSM 可以用低精度副本算当前输出，同时让较高精度的副本负责后续递推。</p><a href="#quality">查看准确率变化 →</a></div>
+</div>
+</div>
+</section>
 <section id="demo" class="block">
 <div class="wrap">
 <div class="section-heading">
-<div><h2><span class="num">01</span>解码过程对比</h2>
+<div><h2><span class="num">02</span>解码过程对比</h2>
 <p class="summary">同样生成 8 个 token，两种方法各要写回几次完整状态？</p></div>
 <div class="pick"><span>窗口长度 <i>L</i></span><div class="group" role="group" aria-label="窗口长度" id="size"><button aria-pressed="false">2</button><button aria-pressed="true">4</button><button aria-pressed="false">8</button></div></div>
 </div>
@@ -719,7 +862,7 @@ td:last-child{color:var(--link);font-weight:600}
 <div><span>写入缓冲区</span><strong id="appendN">3 条</strong></div>
 <div><span>相对传统方法累计少搬运</span><strong id="avoid">92.59 KiB</strong></div>
 </div>
-<p class="note">上表使用第 03 节的单头尺寸。每次读取 32 KiB 的检查点，每条输入记录占 388 字节。写回步直接合入当前输入。切换窗口长度，比较第 3、4、5 步，观察缓冲区清空前后读写量的变化。</p>
+<p class="note">上表使用第 04 节的单头尺寸。每次读取 32 KiB 的检查点，每条输入记录占 388 字节。写回步直接合入当前输入。切换窗口长度，比较第 3、4、5 步，观察缓冲区清空前后读写量的变化。</p>
 <details open><summary>第 5 步还能算出正确的输出吗？</summary>
 <p>设窗口为 4。第 4 步写回的 S₄ 已包含第 1 至 4 步的全部贡献。第 5 步从显存读出 S₄，在片上乘以本步衰减，再加上第 5 步的输入外积，得到临时的 S₅。用它计算输出后，只需把第 5 步的输入放进缓冲区。第 6 步从同一份 S₄ 出发，连续合入第 5、6 步就能得到 S₆。</p>
 <p>因此，请求暂停时需要保留三样东西，即检查点、有效输入记录以及指示有效长度的游标。只保存检查点会丢失尚未合并的那几步。已经结束且无需复用的请求可以直接释放这些数据。</p>
@@ -740,7 +883,7 @@ o = S @ q                <span># 每步都算输出</span>
 </section>
 <section id="math" class="block">
 <div class="wrap">
-<h2><span class="num">02</span>从递推到重放</h2>
+<h2><span class="num">03</span>从递推到重放</h2>
 <p class="summary">用 Mamba‑2 的一个头来推导。状态矩阵 <i>S</i> 汇总过去的信息，每一步都要用它回答当前查询。</p>
 <div class="proof">
 <div class="reason"><h3>每一步如何更新状态？</h3><p>先用衰减系数 <i>α</i> 缩小旧状态，再把值向量 <i>v</i> 和键向量 <i>k</i> 的外积加进去。用更新后的状态乘查询向量 <i>q</i>，就得到本步输出 <i>o</i>。</p></div>
@@ -802,7 +945,7 @@ o = S @ q                <span># 每步都算输出</span>
 </section>
 <section id="cost" class="block">
 <div class="wrap">
-<h2><span class="num">03</span>窗口多长才合适？</h2>
+<h2><span class="num">04</span>窗口多长才合适？</h2>
 <p class="summary">状态更新对每个元素只做少量乘加，搬运矩阵可能比计算更费时。加长窗口能减少写回，却要重读更多输入。</p>
 <div class="cost-grid">
 <div class="cost-copy">
@@ -825,7 +968,7 @@ o = S @ q                <span># 每步都算输出</span>
 </div>
 <figure class="curve box">
 <div><div class="kicker">流量随窗口变化</div><h3>在哪一步开始得不偿失？</h3>
-<p>每多留一条记录，就有更多后续步骤需要重读它。按本例的字节数计算，整数窗口中 <b>L = 13</b> 的平均传输量最小。工程上选择 16 还要考虑计算核的分块方式、并行度和调度开销。</p>
+<p>每多留一条记录，就有更多后续步骤需要重读它。按本例的字节数计算，整数窗口中 <b>L = 13</b> 的平均传输量最小。作者在批量 256 下分别测了 8、16、32 三种窗口。四个模型都是 16 的平均内核耗时最低，见<a class="link" href="https://arxiv.org/pdf/2610.13778#page=27" target="_blank" rel="noopener">论文图 9</a>。</p>
 <p id="curveLabel" aria-live="polite"></p><button class="link" id="best">试试最低点 L = 13 →</button></div>
 <svg viewBox="0 0 440 192" role="img" aria-label="窗口为 1 至 64 时的平均单步 HBM 流量曲线">
 <g class="grid"></g><path id="costPath" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"/><g id="unitMark"></g>
@@ -839,7 +982,7 @@ o = S @ q                <span># 每步都算输出</span>
 </section>
 <section id="more" class="block">
 <div class="wrap">
-<h2><span class="num">04</span>投机解码与低精度计算</h2>
+<h2><span class="num">05</span>投机解码与低精度计算</h2>
 <div class="more-grid">
 <article>
 <h3>投机解码只提交通过的前缀</h3>
@@ -881,9 +1024,86 @@ o = S @ q                <span># 每步都算输出</span>
 </section>
 <section id="bench" class="block">
 <div class="wrap">
-<div class="section-heading">
-<div><h2><span class="num">05</span>实际解码快了多少？</h2>
-<p class="summary">论文报告的标准解码加速比，基准为调优后的常规 vLLM。数值越大越快。</p></div>
+<h2><span class="num">06</span>不同算法能省多少流量，快多少？</h2>
+<p class="summary">先把模型和硬件固定，单独测一次投机验证的读写量与耗时。再运行完整模型，比较标准解码速度、投机解码吞吐量和低精度下的准确率。</p>
+<div id="comparison" class="compare-head">
+<div class="kicker">投机验证 · 算法对比</div>
+<h3>同一轮候选，各种方法要读写几次完整状态？</h3>
+<p>论文用一张 B300，按 Nemotron-3-Super-120B-A12B 的 Mamba-2 层尺寸测试。每次有 256 条请求，每条只验证一条候选链。整批请求在这一层的 FP32 状态共 1 GiB。不同方法的区别在于，验证结束时怎样保留被接受的那部分历史。</p>
+</div>
+<figure class="box contest">
+<div class="contest-top">
+<div class="ops-key"><span>读状态</span><span>写状态</span></div>
+<label class="batch">每轮验证词元数 <i>T</i><select id="verifyCount"><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label>
+</div>
+<p class="sweep-caption">条形图随 T 变化，右侧数值为全部验证长度（T = 2、4、6、8）的实测范围。</p>
+<div class="contest-head" aria-hidden="true"><span>方法与恢复方式</span><span>整块状态读写 · 次数</span><span>实测流量 · GB</span></div>
+<div id="algorithmRows">
+<div class="method" id="snapshots">
+<div><b>vLLM · 逐词元快照</b><small>每个位置保留一份状态，按接受长度选择快照。</small></div>
+<div class="op-label"><div class="op-bar" aria-hidden="true"><span style="width:11.1111%"></span><span style="width:44.4444%"></span></div><em>读 1 次，写 4 次</em></div>
+<div class="measured"><small>实测流量 · GB</small>3.22–9.73</div>
+</div>
+<div class="method">
+<div><b>The Mamba in the Llama</b><small>重放上一轮已提交的输入，保存检查点和本轮末状态。</small></div>
+<div class="op-label"><div class="op-bar" aria-hidden="true"><span style="width:11.1111%"></span><span style="width:22.2222%"></span></div><em>读 1 次，写 2 次</em></div>
+<div class="measured"><small>实测流量 · GB</small>3.23–3.45</div>
+</div>
+<div class="method">
+<div><b>Snakes and Ladders · Activation Replay</b><small>先重放，再复制到工作区，最后进行验证。</small></div>
+<div class="op-label"><div class="op-bar" aria-hidden="true"><span style="width:33.3333%"></span><span style="width:33.3333%"></span></div><em>读 3 次，写 3 次</em></div>
+<div class="measured"><small>实测流量 · GB</small>6.37–6.55</div>
+</div>
+<div class="method">
+<div><b>Snakes and Ladders · Joint Attainment</b><small>同时处理回溯序列和候选序列，再复制回溯状态。</small></div>
+<div class="op-label"><div class="op-bar" aria-hidden="true"><span style="width:33.3333%"></span><span style="width:44.4444%"></span></div><em>读 3 次，写 4 次</em></div>
+<div class="measured"><small>实测流量 · GB</small>7.46–7.70</div>
+</div>
+<div class="method">
+<div><b>STree · 单链算法</b><small>先重放已提交的输入，再只读状态完成验证。</small></div>
+<div class="op-label"><div class="op-bar" aria-hidden="true"><span style="width:22.2222%"></span><span style="width:11.1111%"></span></div><em>读 2 次，写 1 次</em></div>
+<div class="measured"><small>实测流量 · GB</small>3.22–3.35</div>
+</div>
+<div class="method highlight">
+<div><b>ReplaySSM · 普通步</b><small>读取检查点和输入记录，只计算候选输出。</small></div>
+<div class="op-label"><div class="op-bar" aria-hidden="true"><span style="width:11.1111%"></span><span style="width:0.0000%"></span></div><em>读 1 次，写 0 次</em></div>
+<div class="measured"><small>实测流量 · GB</small>1.18–1.28</div>
+</div>
+<div class="method highlight">
+<div><b>ReplaySSM · 写回步</b><small>额外把此前已提交的记录合入检查点。</small></div>
+<div class="op-label"><div class="op-bar" aria-hidden="true"><span style="width:11.1111%"></span><span style="width:11.1111%"></span></div><em>读 1 次，写 1 次</em></div>
+<div class="measured"><small>实测流量 · GB</small>2.22–2.30</div>
+</div>
+</div>
+<figcaption id="opSummary" aria-live="polite">每轮验证 4 个词元时，vLLM 读 1 次、写 4 次。ReplaySSM 普通步只读 1 次，写回步额外写 1 次。</figcaption>
+<p class="foot">读写次数只计完整状态，Nsight 实测的 DRAM 流量还包括输入记录等开销。这里沿用原表十进制 GB，1 GiB 约为 1.07 GB。</p>
+</figure>
+<p class="note">数据与计数规则见<a href="https://arxiv.org/pdf/2610.13778#page=16" target="_blank" rel="noopener">附录 A，表 3</a>。STree 按单链算法测试，去除了发布版中两次多余的状态复制。ReplaySSM 的两行代表同一算法的不同步骤，写回频率取决于接受的词元数。</p>
+<div class="latency-study">
+<div>
+<div class="kicker">内核耗时 · 图 7</div>
+<h3>少搬数据就一定更快吗？</h3>
+<p>在 T ≥ 4 时，STree 和 The Mamba in the Llama 的流量都低于 vLLM 快照法，却没有稳定的速度优势。它们仍要依次重算已接受的词元，状态分块长时间占用寄存器，GPU 能并行处理的工作就少了。</p>
+<p>ReplaySSM 直接用检查点和有效输入表示历史，普通验证步可以只计算输出。即使拒绝一段候选，也无需再跑一遍递推来恢复已接受的状态。</p>
+</div>
+<div class="box latency-box">
+<h3>ReplaySSM 相对其他方法的内核加速比</h3>
+<table>
+<thead><tr><th>对比方法</th><th>全部提交<br><i>a = T</i></th><th>仅提交 1 个<br><i>a = 1</i></th></tr></thead>
+<tbody><tr><th scope="row">STree</th><td>3.3–3.9×</td><td>3.5–5.3×</td></tr>
+<tr><th scope="row">The Mamba in the Llama</th><td>2.5–3.6×</td><td>2.3–5.1×</td></tr></tbody>
+</table>
+<p class="foot">加速比 = 对比方法耗时 ÷ ReplaySSM 耗时。范围来自不同验证长度，L = 16，包含周期性写回。每种内核均选取调优后的启动配置。这里只测单层验证内核。</p>
+</div>
+</div>
+<details><summary>vLLM 快照和 Snakes and Ladders 的延迟怎样比较？</summary>
+<p>以常规 vLLM 生成一个词元的内核时间为 1 倍基准。一次验证 8 个词元时，vLLM 快照法需要 4.66 倍时间。ReplaySSM 根据本轮提交的词元数不同，需要 0.89 至 1.21 倍时间。这里越小越快。</p>
+<p>论文另外以<strong>相同验证长度下的 vLLM 快照法</strong>为基准。在 T 从 2 到 8 的实验里，Snakes and Ladders 的 Activation Replay 耗时为该基准的 1.4–2.2 倍，Joint Attainment 为 2.7–3.2 倍。不同实验使用的分母不同，不能把这些区间直接当作 ReplaySSM 相对它们的加速比。</p>
+</details>
+<p class="note">详见<a href="https://arxiv.org/pdf/2610.13778#page=7" target="_blank" rel="noopener">图 4</a>和<a href="https://arxiv.org/pdf/2610.13778#page=16" target="_blank" rel="noopener">附录 A.2</a>、<a href="https://arxiv.org/pdf/2610.13778#page=17" target="_blank" rel="noopener">图 7</a>。以上结果来自单链验证，不能直接推断树形草稿或低并发下的速度。</p>
+<div class="section-heading" id="standard">
+<div><div class="kicker">标准解码 · 表 6、表 7</div><h3>放回完整模型，速度还能提高多少？</h3>
+<p class="summary">与调优后的常规 vLLM 相比，分别测量完整解码步与单独 SSM 内核的耗时。大于 1 倍表示更快，低于 1 倍表示更慢。</p></div>
 <label class="batch">批量大小 <i>B</i><select id="batch"><option>1</option><option>8</option><option>32</option><option>128</option><option selected="">256</option><option>512</option></select></label>
 </div>
 <figure class="box results">
@@ -892,7 +1112,7 @@ o = S @ q                <span># 每步都算输出</span>
 <figcaption id="finding" aria-live="polite">批量为 256 时，端到端加速比为 <b>1.20–1.47×</b>，SSM 内核加速比为 1.46–1.80×。</figcaption>
 </figure>
 <p class="note">数据来自<a href="https://arxiv.org/pdf/2610.13778#page=26" target="_blank" rel="noopener">论文表 6、表 7</a>。窗口长度 16，状态为 FP32，开启 CUDA Graphs。4B 模型使用单张 H100 和 BF16 权重，两个大模型使用单张 B300 和 NVFP4 权重。† 论文指出，批量 512 时 B300 的功耗上限压低了常规方法的性能，使两个大模型的端到端加速比偏高。</p>
-<p class="after">批量小时，启动和调度等固定开销更明显。批量增大、显存带宽成为瓶颈时，减少写回才更有价值。注意力和模型的其他部分仍需照常运行，因此整步加速通常低于内核加速。</p>
+<p class="after">把批量从 1 切到 256，可以看到加速比跨过 1 倍。在批量 1 时，常规内核尚未占满显存带宽，重放多出的计算反而拖慢了解码。论文的批量扫描显示，从约 128 条请求起，常规内核可用到峰值带宽的 84%–86%，此时省下的读写才更容易转化为速度收益。完整解码还要计算注意力和其他层，因此不能把内核加速比直接套到整步上。参见<a class="link" href="https://arxiv.org/pdf/2610.13778#page=27" target="_blank" rel="noopener">图 8</a>。</p>
 </div>
 <div class="wrap"><div class="insights">
 <div><div class="kicker">投机解码 · 表 8–10</div>
@@ -900,7 +1120,7 @@ o = S @ q                <span># 每步都算输出</span>
 <p>固定批量 256、窗口 16 和每轮验证长度 4。两种模型每轮平均接受的词元数只多了 0.01 个，吞吐量却增加约八成。主要差异来自少写中间快照，以及一次验证多个输出时的计算方式。</p>
 <div class="data"><table><thead><tr><th>模型</th><th>平均接受长度<br>常规 → 重放</th><th>吞吐比</th></tr></thead><tbody><tr><td>Nemotron Super</td><td>3.43 → 3.44</td><td>1.77×</td></tr><tr><td>Qwen3.5 122B</td><td>3.56 → 3.57</td><td>1.79×</td></tr></tbody></table></div>
 <p class="foot">这组基准对比两种投机解码方式。GSM8K 提示，每请求生成 256 个词元，计时包含预填充。上方柱状图对比标准解码的单步时间，两组加速比不能相乘。</p></div>
-<div><div class="kicker">量化 · 表 2</div>
+<div id="quality"><div class="kicker">量化 · 表 2</div>
 <h3>另一份检查点换来了多少精度？</h3>
 <p>下面比较四个模型的平均准确率相对常规 FP32 状态的变化，单位为百分点。共用 NVFP4 检查点时，误差会随递推重新进入状态。给更新路径保留 FP16 副本后，三项任务的平均损失都缩小了。</p>
 <div class="data"><table><thead><tr><th>任务</th><th>共用<br>NVFP4 + SR</th><th>分离<br>NVFP4 / FP16 + SR</th></tr></thead><tbody><tr><td>MMLU-Pro</td><td>−5.88</td><td>−0.15</td></tr><tr><td>GPQA-Diamond</td><td>−13.05</td><td>−2.36</td></tr><tr><td>Math-L5</td><td>−10.92</td><td>−0.10</td></tr></tbody></table></div>
@@ -930,6 +1150,36 @@ o = S @ q                <span># 每步都算输出</span>
 const $=id=>document.getElementById(id);
 const all=selector=>Array.from(document.querySelectorAll(selector));
 const tell=(id,txt)=>$(id).textContent=txt;
+// §3.1 and Appendix C.2. The total byte counts are estimates, not timings.
+function compareTraffic(){
+  const context=Number($("contextSize").value);
+  const batch=Number($("serviceBatch").value);
+  const state=40*4*2*batch;
+  const kv=8*.5*context*batch;
+  const maximum=Math.max(state,kv);
+  const quantity=n=>n>=1024?(n/1024)+" GiB":n+" MiB";
+  tell("stateBytes",quantity(state));
+  tell("kvBytes",quantity(kv));
+  $("stateBar").style.width=100*state/maximum+"%";
+  $("kvBar").style.width=100*kv/maximum+"%";
+  const ratio=state===kv?"两类流量恰好相等":state>kv?"SSM 状态流量是 KV 缓存的 "+state/kv+" 倍":"KV 缓存流量是 SSM 状态的 "+kv/state+" 倍";
+  tell("ioResult",context+"K 上下文下，"+ratio+"。批量大小会同时放大两边的流量。");
+}
+$("serviceBatch").onchange=$("contextSize").onchange=compareTraffic;
+compareTraffic();
+
+// Appendix A. Only the full-state operation count is parameterized by T.
+// Nsight ranges in the final column always cover the entire published sweep.
+function updateVerification(){
+  const count=Number($("verifyCount").value);
+  const snapshot=$("snapshots");
+  snapshot.querySelector(".op-bar span:last-child").style.width=100*count/9+"%";
+  snapshot.querySelector("em").textContent="读 1 次，写 "+count+" 次";
+  tell("opSummary","每轮验证 "+count+" 个词元时，vLLM 读 1 次、写 "+count+" 次。ReplaySSM 普通步只读 1 次，写回步额外写 1 次。");
+}
+$("verifyCount").onchange=updateVerification;
+updateVerification();
+
 // 章节定位与窄屏菜单
 const anchors=all("nav a"),sections=anchors.map(a=>$(a.hash.slice(1)));
 function mark(){
