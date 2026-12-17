@@ -632,9 +632,9 @@ td:last-child{color:var(--link);font-weight:600}
 <a href="#bench">实验结果</a>
 </nav>
 <div class="headlinks">
-<button class="plain" id="keep" aria-label="收藏论文" title="收藏论文"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" stroke-linejoin="round"/></svg></button>
-<button class="plain" id="tone" aria-label="切换配色" title="切换配色"><svg class="ico" viewBox="0 0 24 24"><path d="M21 13.2A9.1 9.1 0 0 1 10.8 3 9.1 9.1 0 1 0 21 13.2Z"/></svg></button><a href="https://arxiv.org/abs/2610.13778" target="_blank" rel="noopener" class="paper-link"><svg class="ico"><use href="#doc"></use></svg>论文原文<svg class="ico"><use href="#out"></use></svg></a>
-<button id="toggle" class="plain" aria-label="展开章节导航" aria-expanded="false" aria-controls="nav"><svg class="ico"><use href="#menu"></use></svg></button></div>
+<button class="plain" id="keep" disabled aria-label="收藏论文" title="收藏论文"><svg class="ico" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z" stroke-linejoin="round"/></svg></button>
+<button class="plain" id="tone" disabled aria-label="切换配色" title="切换配色"><svg class="ico" viewBox="0 0 24 24"><path d="M21 13.2A9.1 9.1 0 0 1 10.8 3 9.1 9.1 0 1 0 21 13.2Z"/></svg></button><a href="https://arxiv.org/abs/2610.13778" target="_blank" rel="noopener" class="paper-link"><svg class="ico"><use href="#doc"></use></svg>论文原文<svg class="ico"><use href="#out"></use></svg></a>
+<button id="toggle" disabled class="plain" aria-label="展开章节导航" aria-expanded="false" aria-controls="nav"><svg class="ico"><use href="#menu"></use></svg></button></div>
 </div>
 <div class="progress" aria-hidden="true"></div></header>
 <main>
@@ -1155,6 +1155,7 @@ $("best").onclick=()=>{$("length").value=13;traffic()};
 matrix();ring();
 
 mark();render();calculate();traffic();commit();chart();
+for (const id of ["keep","tone","toggle"]) $(id).disabled=false;
 })();
 </script>
 
