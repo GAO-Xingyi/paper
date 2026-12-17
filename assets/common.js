@@ -31,14 +31,14 @@ const shapes = {
   infra: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1m-1 11h1"/>'
 };
 function icon(name) {
-  return '<svg aria-hidden="true" viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'+ (shapes[name] || shapes['tech-report']) +'</svg>';
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'+ (Object.hasOwn(shapes,name) ? shapes[name] : shapes['tech-report']) +'</svg>';
 }
 function escapeText(value) {
   return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 }
 function category(paper) { return paper.id.split('/')[0]; }
-function paperPath(paper) { return 'papers/' + paper.id + '.html'; }
-function paperUrl(paper) { return paper.source || 'https://arxiv.org/abs/'+paper.arxiv; }
+function paperPath(paper) { return 'papers/' + paper.file.split('/').map(encodeURIComponent).join('/'); }
+function paperUrl(paper) { return paper.source || (paper.arxiv ? 'https://arxiv.org/abs/'+paper.arxiv : null); }
 const bookmarks = new Set(save.read('bookmarks', []));
 function bookmarkButton(paper) {
   const on = bookmarks.has(paper.id);

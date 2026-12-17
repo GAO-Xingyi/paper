@@ -10,6 +10,7 @@
   <script src="assets/common.js"></script>
   <script defer src="assets/papers.js"></script>
   <script defer src="assets/landscape.js"></script>
+  <script defer src="assets/recent.js"></script>
   <script defer src="assets/library.js"></script>
 </head>
 <body>
@@ -30,6 +31,26 @@
         <svg id="landscape" viewBox="0 0 660 260"></svg>
       </div>
     </section>
+    <section class="recent" aria-label="最近更新" hidden>
+      <div class="recent-label">
+        <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M2 9v3M6 5v10M10 2v16M14 6v8M18 8v4"/>
+        </svg>最近更新
+      </div>
+      <a class="recent-link"><strong></strong><i data-icon="external"></i></a>
+      <time></time>
+      <div class="transport">
+        <span class="counter"></span>
+        <button class="icon-btn" data-move="-1" aria-label="上一篇" title="上一篇">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 4h2v12H3zM16 4 6 10l10 6z"/></svg>
+        </button>
+        <button class="icon-btn" id="autoplay" aria-label="播放最近更新"></button>
+        <button class="icon-btn" data-move="1" aria-label="下一篇" title="下一篇">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M17 4h-2v12h2zM4 4l10 6-10 6z"/></svg>
+        </button>
+      </div>
+      <div class="seek"></div>
+    </section>
     <section aria-label="论文目录" id="catalog">
       <div class="toolbar">
         <div class="categories" role="group" aria-label="论文分类"></div>
@@ -41,6 +62,7 @@
             <i data-icon="down"></i>
             <select id="sort" aria-label="排序方式">
               <option value="new">最新发布</option>
+              <option value="updated">最近更新</option>
               <option value="old">最早发布</option>
               <option value="az">标题 A–Z</option>
             </select>

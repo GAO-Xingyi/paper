@@ -334,3 +334,47 @@ input::placeholder { color: var(--muted); opacity: .88; }
   .drawing { width: 37%; }
   .intro p { font-size: 10.5px; }
 }
+
+.recent {
+  display: grid; align-items: center; position: relative;
+  grid-template-columns: auto minmax(0,1fr) auto auto; column-gap: 22px;
+  padding: 11px 14px 13px 20px; margin: 8px 0 12px;
+  background: color-mix(in srgb,var(--blue) 4%,var(--card));
+  border: 1px solid color-mix(in srgb,var(--blue) 15%,var(--rule)); border-radius: 11px;
+}
+.recent-label,.recent-link,.transport { display: flex; align-items: center; gap: 8px; }
+.recent-label { font-weight: 600; color: var(--blue); font-size: 14px; }
+.recent-label::after { content:''; height: 16px; width: 1px; background: var(--rule); margin-left: 12px; }
+.recent-link { width: fit-content; max-width: 100%; min-width: 0; gap: 5px; }
+.recent-link strong { font-size: 16px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.recent-link .icon { width: 16px; height: 16px; color: var(--blue); }
+.recent-link:hover { color: var(--blue); }
+.recent time,.counter { color: var(--muted); font: 12px/1.6 var(--mono); }
+.counter { border-left: 1px solid var(--rule); padding-left: 22px; margin-right: 6px; }
+.transport { gap: 4px; }
+.transport .icon-btn { width: 32px; height: 32px; border-radius: 50%; }
+.transport svg { width: 18px; height: 18px; }
+#autoplay { background: var(--blue); color: var(--card); }
+#autoplay:hover { filter: brightness(1.13); }
+.seek { display: flex; position: absolute; left: 19px; right: 19px; bottom: -6px; gap: 5px; }
+.seek button { flex: 1; height: 16px; }
+.seek button::after { content:''; display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb,var(--blue) 8%,var(--rule)); }
+.seek button:hover::after { background: var(--muted); }
+.seek [aria-pressed=true]::after { background: var(--blue); }
+.meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caption p { overflow-wrap: anywhere; }
+@media(max-width:760px){
+  .recent { gap: 8px 12px; padding: 10px 12px 13px; }
+  .recent time { display: none; }
+  .recent-label::after { margin-left: 3px; }
+}
+@media(max-width:650px){
+  .recent { grid-template-columns: 1fr auto; margin: 16px 0 1px; gap: 4px 6px; }
+  .recent-label { font-size: 12px; gap: 5px; }
+  .recent-label svg { width: 15px; }
+  .recent-label::after,.counter { display: none; }
+  .recent-link { grid-row: 2; }
+  .recent-link strong { font-size: 14px; }
+  .transport { grid-column: 2; grid-row: 1/3; gap: 0; }
+  .seek { left: 12px; right: 12px; }
+}

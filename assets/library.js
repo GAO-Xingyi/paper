@@ -10,7 +10,7 @@ const ordering = $('#sort');
 const results = $('.results');
 const filters = $('.categories');
 input.value = params.get('q') || '';
-if (['old','az'].includes(params.get('sort'))) ordering.value = params.get('sort');
+if (['old','az','updated'].includes(params.get('sort'))) ordering.value = params.get('sort');
 $(savedOnly?'#saved':'#all').setAttribute('aria-current','page');
 if (savedOnly) {
   $('.intro h1').innerHTML = 'Bookmarks<span>.</span>';
@@ -27,9 +27,9 @@ function card(paper) {
     ${bookmarkButton(paper)}
     <div class="caption">
       <h2><a title="${escapeText(title)}" href="${escapeText(paperPath(paper))}">${escapeText(paper.short)}</a></h2>
-      <p>${escapeText(paper.summary)}</p>
+      <p>${escapeText(paper.summary || paper.topics.join(' · ') || paper.title)}</p>
       <div class="meta">
-        <span>${escapeText(paper.author)}</span>
+        <span>${escapeText(paper.author || (paper.dated ? '发表' : '更新'))}</span>
         <time datetime="${paper.date}">${paper.date.replaceAll('-','.')}</time>
         ${icon('arrow')}
       </div>
@@ -49,7 +49,8 @@ function render() {
     return tokens.every(word => text.includes(word));
   });
   const filtered = matches.filter(paper => !active || category(paper) === active);
-  filtered.sort((a,b) => ordering.value === 'az' ? a.short.localeCompare(b.short,'en')
+  updateRecent(filtered);
+  filtered.sort((a,b) => ordering.value === 'updated' ? b.modified - a.modified : ordering.value === 'az' ? a.short.localeCompare(b.short,'en')
     : (ordering.value === 'old' ? 1 : -1) * a.date.localeCompare(b.date));
 
   filters.innerHTML = ['',...categories].map(key => {

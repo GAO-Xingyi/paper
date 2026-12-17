@@ -1,6 +1,6 @@
 layout('../../');
 document.querySelector('#all').setAttribute('aria-current','page');
-const id = decodeURIComponent(location.pathname).split('/').slice(-2).join('/').replace(/\.html$/, '');
+const id = decodeURIComponent(location.pathname).split('/').slice(-2).join('/').replace(/\.html?$/i, '');
 const current = papers.find(p => p.id === id);
 
 function showDetails(paper) {
@@ -21,8 +21,8 @@ function showDetails(paper) {
   const topics = (paper.topics || []).map(tag =>
     `<a href="../../index.html?q=${encodeURIComponent(tag)}">${escapeText(tag)}</a>`).join('');
   const sourceLabel = paper.arxiv ? 'arXiv:'+paper.arxiv : '论文来源';
-  const links = `<a href="${escapeText(pdf || original)}" class="action" target="_blank" rel="noopener noreferrer">${pdf ? '阅读 PDF' : '阅读原文'} ${icon('external')}</a>
-    ${pdf ? `<a href="${escapeText(original)}" target="_blank" rel="noopener noreferrer">${escapeText(sourceLabel)} ${icon('external')}</a>` : ''}`;
+  const links = !pdf && !original ? '' : `<a href="${escapeText(pdf || original)}" class="action" target="_blank" rel="noopener noreferrer">${pdf ? '阅读 PDF' : '阅读原文'} ${icon('external')}</a>
+    ${pdf && original ? `<a href="${escapeText(original)}" target="_blank" rel="noopener noreferrer">${escapeText(sourceLabel)} ${icon('external')}</a>` : ''}`;
   page.insertAdjacentHTML('beforeend', `
     <aside class="aside" aria-label="论文资料">
       <div class="details">

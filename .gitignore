@@ -1,1 +1,4 @@
 .DS_Store
+assets/papers.js
+_site/
+__pycache__/
