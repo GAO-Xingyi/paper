@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Score Centering · 奖励都一样，策略为何还会漂移？ | Paperlog</title>
+<meta name="citation_title" content="Score Centering Stabilizes Off-policy Reinforcement Learning">
+<meta name="paper:short" content="Score Centering">
+<meta name="description" content="用两个候选词算清离策略梯度的偏移，再看 SC、RSC 和 SeqSC 如何应对量化、异步训练与序列权重。">
+<meta name="author" content="Martin Marek, Max Ryabinin">
+<meta name="citation_publication_date" content="2026-09-17">
+<meta name="citation_arxiv_id" content="2609.20807">
+<meta name="keywords" content="强化学习, RL, 离策略, 后训练, 训练推理不一致, TIM, GRPO, GSPO, 重要性采样, TIS, Regularized Score Centering, RSC, SeqSC, Drift and Distance, 策略梯度, 分数中心化, 异步训练, MoE">
+<meta name="paper:source" content="https://arxiv.org/abs/2609.20807">
+<meta name="citation_pdf_url" content="https://arxiv.org/pdf/2609.20807">
+<meta name="paper:cover" content="assets/covers/score-centering.svg">
+<script>
+try {
+  if (JSON.parse(localStorage.getItem("paperlog.theme")) === "dark")
+    document.documentElement.dataset.theme = "dark";
+} catch {}
+</script>
+<style>
+:root{color-scheme:light;--paper:#f5f6fa;--panel:#fff;--ink:#171e2f;--sub:#535f74;--line:#d8dfeb;--accent:#1548db;--wash:#e8eeff;--mono:ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=dark]{color-scheme:dark;--paper:#10141d;--panel:#191f2c;--ink:#ecf0f9;--sub:#b5bfd3;--line:#333e54;--accent:#98b6ff;--wash:#212e4f}
+*{box-sizing:border-box}
+html{scroll-padding-top:84px}
+body{background:var(--paper);color:var(--ink);font:16px/1.85 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;overflow-wrap:anywhere}
+a{color:var(--accent);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;accent-color:var(--accent);max-width:100%}
+button{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.3em .8em;cursor:pointer}
+button:is(:hover,[aria-pressed=true]){color:var(--accent);background:var(--wash)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1140px;padding:0 clamp(18px,4vw,52px);margin:auto}
+.topbar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.row,.byline{display:flex;align-items:center;gap:14px;font-size:.88rem}
+.row{min-height:62px;gap:8px}
+.row :first-child{font-weight:750;letter-spacing:-.02em;text-decoration:none;margin-right:auto}
+.byline{flex-wrap:wrap;color:var(--sub);gap:6px 18px}
+.hero{padding:clamp(40px,7vw,92px) 0 46px;border-bottom:1px solid var(--line)}
+.kicker,.toc,.byline time,output{font:600 .86rem/1.7 var(--mono);font-variant-numeric:tabular-nums}
+.kicker,output{color:var(--accent)}
+h1,h2,h3{line-height:1.35;text-wrap:balance;letter-spacing:-.025em;margin:0 0 .65em}
+h1{font-size:clamp(2rem,5vw,3.6rem);max-width:19em;margin:.3em 0}
+h2{font-size:clamp(1.45rem,3.2vw,2.1rem)}
+h3{margin-top:1.5em}
+.lede{font-size:clamp(1.05rem,2vw,1.28rem);color:var(--sub);max-width:38em;text-wrap:balance}
+.layout{display:grid;grid-template-columns:175px minmax(0,1fr);gap:clamp(22px,5vw,74px);align-items:start}
+.toc{position:sticky;top:90px;padding:10px 0;max-height:calc(100vh - 106px);overflow:auto}
+.toc a{display:block;color:var(--sub);border-left:2px solid var(--line);text-decoration:none;padding:8px 12px}
+.toc a:is(:hover,[aria-current]){border-color:var(--accent);color:var(--accent)}
+article>section{padding:clamp(32px,5vw,62px) 0;border-bottom:1px solid var(--line)}
+article>section::before{content:attr(data-label);display:block;color:var(--accent);font:600 .82rem/1.6 var(--mono);margin-bottom:10px}
+article>section>:last-child,.panel>:last-child{margin-bottom:0}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel,.note,.equation,.table-scroll{margin:1.25rem 0;padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}
+.split>.panel{margin:0}
+.panel>:first-child{margin-top:0}
+.note{background:var(--wash);border:none;border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.table-scroll,.equation,pre{overflow-x:auto}
+.equation,code{font-family:var(--mono)}
+.equation{white-space:normal;text-wrap:balance;color:var(--accent);font-size:clamp(.875rem,3.6vw,1rem);padding:.85em 1em;overflow-wrap:normal}
+.table-scroll{padding:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.94rem}
+th,td,caption{text-align:left;padding:10px 14px;white-space:nowrap}
+th,caption{background:var(--wash)}
+td{border-top:1px solid var(--line)}
+figure{margin:1.5em 0}
+svg,img,video{max-width:100%;height:auto}
+small,figcaption,footer{color:var(--sub);font-size:.88rem}
+footer{padding:2rem 0 4rem;display:flex;justify-content:space-between;gap:2rem}
+@media(max-width:820px){
+  .layout{display:block}
+  .toc{position:static;display:flex;flex-wrap:wrap;gap:.3rem;margin-top:14px}
+  .toc a{padding:4px 9px;border:none;text-decoration:underline}
+  .split{grid-template-columns:1fr}
+  .row{font-size:.8rem;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.topbar,.toc,button,footer{display:none}.layout{display:block}html:root{--paper:white;--panel:white;--ink:black;--sub:#333;--line:#ccc;--accent:#123265;--wash:#eee;color-scheme:light}.panel,figure,tr{break-inside:avoid}td,th,caption,.equation{white-space:normal}h2,h3{break-after:avoid}}
+:root{--hot:#bb4724;--teal:#107e83;--bar:#8593ad;--soft:#edf1f7;--paper:#f7f9fd;--ink:#161f33}
+:root[data-theme=dark]{--hot:#ff9d75;--teal:#5ed3c7;--bar:#8b9bb7;--soft:#293349;--paper:#10141d;--ink:#ecf0f9}
+html{scroll-behavior:smooth}
+.wrap{max-width:1260px;padding-inline:clamp(22px,5vw,60px)}
+.topbar{background:color-mix(in srgb,var(--paper) 96%,transparent);backdrop-filter:blur(14px)}
+.row{min-height:66px;gap:12px}
+.row a{font-size:19px;display:flex;gap:10px;align-items:center;color:var(--ink)}
+.row a:before{content:"";width:24px;height:24px;display:block;background:repeating-linear-gradient(115deg,var(--accent) 0 4px,transparent 4px 7px);border-radius:50%}
+.row button{font-size:14px;padding:4px 14px}
+.hero{display:grid;align-items:center;grid-template-columns:1.1fr 1fr;gap:4%;padding:58px 0 52px}
+.art{margin:0}
+.art svg{display:block;width:100%}
+.art figcaption{text-align:center;margin-top:12px;font-size:13px}
+.kicker{display:flex;align-items:center;gap:11px;font:600 14px/1.75 system-ui;letter-spacing:.09em}
+.kicker i{width:27px;height:2px;background:var(--accent)}
+h1{font:720 clamp(40px,5.3vw,71px)/1.07 system-ui,sans-serif;letter-spacing:-.067em;margin:18px 0 14px -3px}
+h1 span,.blue{color:var(--accent)}
+.question{font-size:clamp(22px,2.3vw,30px);font-weight:650;line-height:1.42;letter-spacing:-.03em}
+.lede{font-size:17px;max-width:29em;line-height:1.9;text-wrap:pretty;margin:18px 0}
+.byline{font-size:13px;gap:5px 13px}
+.byline time{font-size:12px;font-weight:450}
+.byline a,.actions a{text-decoration:none}
+.actions{display:flex;align-items:center;margin-top:28px;gap:26px;font-size:15px;font-weight:550}
+.try{background:var(--accent);color:var(--panel);border-radius:9px;padding:10px 19px}
+.try b{margin-left:15px}
+.try:hover{filter:brightness(1.12)}
+.layout{grid-template-columns:192px minmax(0,1fr);gap:clamp(24px,5vw,68px)}
+.toc{padding-top:39px}
+.toc a{font:500 14px/1.7 system-ui;padding:9px 14px;border-left:1px solid var(--line)}
+.toc a[aria-current]{border-left:3px solid var(--accent);padding-left:12px;font-weight:630}
+article>section{padding:52px 0 54px}
+article p{color:var(--sub);line-height:1.95;text-wrap:pretty;margin:14px 0}
+article p strong,article p b,article li b{color:var(--ink)}
+h2{font-size:clamp(23px,2.45vw,31px)}
+h3{font-size:20px;letter-spacing:0}
+.source,.minor,.cite,details p,.chartlabel,.table-scroll caption{font-size:14px}
+.source{margin:-7px 0 16px}
+.cite{margin-left:5px;white-space:normal}
+.hot{color:var(--hot)}
+.loop{padding-block:25px}
+.loop figcaption{text-align:center;line-height:1.7}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;align-items:center}
+.flow>div{display:grid;gap:4px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:13px;position:relative;text-align:center}
+.flow>div+div:before{content:"→";position:absolute;left:-33px;top:50%;transform:translateY(-50%);font:23px var(--mono);color:var(--sub)}
+.flow small{font-size:12px;color:var(--accent)}
+.flow span{font-size:13px;color:var(--sub)}
+.flow>div:last-child{background:var(--wash)}
+.backflow{width:71%;border:1.5px dashed var(--accent);border-top:0;height:26px;border-radius:0 0 10px 10px;text-align:center;position:relative;margin:0 auto 25px;color:var(--accent);font-size:13px}
+.backflow:before{content:"";border:solid var(--accent);border-width:1.5px 1.5px 0 0;width:7px;height:7px;position:absolute;left:-5px;top:3px;transform:rotate(-45deg)}
+.backflow span{position:relative;top:13px;display:inline-block;padding:0 9px;background:var(--panel)}
+details{margin:17px 0;padding:12px 18px;border:1px solid var(--line);border-radius:10px}
+summary{cursor:pointer;font-weight:590;font-size:15px}
+details[open] summary{color:var(--accent)}
+details p:last-child{margin-bottom:2px}
+.eqn,.decompose{font:italic clamp(18px,2vw,23px)/1.85 Georgia,"Times New Roman",serif;background:var(--panel);border-block:1px solid var(--line);padding:16px 12px;text-align:center;margin:20px 0}
+sub,sup{font-size:.7em;line-height:0}
+.decompose{display:flex;gap:22px;align-items:baseline;justify-content:center;flex-wrap:wrap}
+.decompose small{display:block;font:500 13px/1.65 system-ui;color:inherit}
+pre{background:var(--soft);border-radius:10px;padding:18px;font:13px/1.8 var(--mono)}
+.toolbar,.switch,.oneline,.key,.tailrow,.micro,.method,.barrow,.ticks,.direction,.seqgroup{display:flex;align-items:center}
+.toolbar,.oneline,.ticks,.direction{justify-content:space-between}
+.toolbar,.switch,.oneline,.key{gap:10px;flex-wrap:wrap}
+.toolbar>b{font-size:18px;line-height:1.5}
+.switch{gap:7px}
+.switch button,select{font-size:14px;line-height:1.7;padding:6px 12px}
+select{background:var(--paper);border:1px solid var(--line);border-radius:7px;color:var(--ink)}
+.switch button[aria-pressed=true]{color:var(--panel);background:var(--accent);border-color:var(--accent)}
+#preset{margin:18px 0}
+.twocontrol{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.twocontrol label,.oneline,.toolbar label{font-size:14px}
+.twocontrol input{width:100%;height:20px;display:block;margin:8px 0;cursor:pointer}
+.twocontrol output{float:right}
+.oneline{justify-content:flex-start;margin:9px 0}
+.table-scroll{border-radius:10px}
+.table-scroll.close{margin:16px 0}
+td,th{padding:9px 13px;font-size:14px}
+caption{white-space:normal;font-weight:550;color:var(--accent);line-height:1.6}
+th[scope=row]{background:none}
+.method,.barrow,.micro{font-size:14px;gap:12px;margin:11px 0;line-height:1.65}
+.method b{width:82px;font-weight:550}
+.bipolar,.rail,.blank{height:14px;flex:1;position:relative}
+.bipolar,.rail{background:var(--soft);border-radius:3px}
+.bipolar:before{content:"";position:absolute;left:50%;height:calc(100% + 10px);top:-5px;width:1px;background:var(--sub)}
+.bipolar i,.rail i{position:absolute;top:0;height:100%;left:0;border-radius:3px;transition:width .15s,left .15s}
+.plus{background:var(--accent)}
+.minus{background:var(--hot)}
+.teal{background:var(--teal)}
+.slate{background:var(--bar)}
+.method strong,.barrow b,.micro b{font:550 14px var(--mono);text-align:right;width:76px}
+.direction,.ticks{font-size:12px;color:var(--sub);margin:0 88px 0 94px}
+.direction{margin-top:24px}
+.result{border-left:3px solid var(--accent);border-radius:0 7px 7px 0;background:var(--wash);padding:13px 17px;font-size:15px;line-height:1.8;margin:19px 0 10px}
+#calc p{font-variant-numeric:tabular-nums;margin:7px 0}
+.tailrow{gap:22px;border-top:1px solid var(--line);padding:9px 0}
+.tailrow>div:first-child{width:84px;font-size:14px}
+.tailrow small{display:block;font-size:13px}
+.tailrow>div:last-child{flex:1}
+.micro{font-size:13px;line-height:1.45;margin:4px 0}
+.micro .rail{height:10px}
+.micro b{font-size:13px;width:68px}
+.micro span{width:14px}
+.barrow span{width:102px}
+.chartlabel{margin:13px 0}
+#rscplot .barrow b{width:132px;font-size:13px}
+#rscplot .barrow span{width:105px}
+.key{gap:18px;color:var(--sub);font-size:13px;margin-bottom:14px}
+.key span:before{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--bar);content:"";margin-right:6px}
+.key span:nth-child(2):before{background:var(--teal)}
+.key span:nth-child(3):before{background:var(--accent)}
+.seqgroup{gap:18px;border-top:1px solid var(--line)}
+.seqgroup>b{width:75px;font-size:15px}
+.seqgroup>div{flex:1}
+.seqgroup .barrow span{font-size:13px;width:74px;color:var(--sub)}
+.seqgroup .barrow b{width:60px}
+.seqgroup .barrow{margin:8px 0}
+.steps{list-style:none;padding:0;counter-reset:num}
+.steps li{padding:13px 0 13px 46px;counter-increment:num;position:relative;color:var(--sub)}
+.steps li:before{content:counter(num);position:absolute;left:0;top:13px;border-radius:50%;font:600 14px/30px var(--mono);background:var(--wash);color:var(--accent);width:30px;text-align:center}
+.observations>div,.papers>a{border-top:1px solid var(--line);padding:17px 0;display:grid;gap:5px 24px;grid-template-columns:145px minmax(0,1fr)}
+.observations p{margin:0;font-size:15px}
+.observations b{color:var(--accent);font-size:15px}
+.papers a{text-decoration:none;color:var(--ink);font-size:15px;line-height:1.6}
+.papers a:hover b{color:var(--accent);text-decoration:underline}
+.papers span{color:var(--sub);font-size:13px;grid-column:2}
+.papers small{font-size:13px}
+footer a{flex-shrink:0}
+@media(max-width:1040px){
+.layout{grid-template-columns:151px minmax(0,1fr);gap:30px}
+.wrap{padding-inline:4%}
+.toc a{font-size:13px;padding-inline:9px}
+.toc a[aria-current]{padding-left:7px}
+.flow{gap:29px}
+.flow>div+div:before{left:-26px}
+.flow>div{padding-inline:6px}
+.art figcaption{font-size:12px}
+.hero{gap:3%}
+.lede{font-size:16px}
+.decompose{gap:11px}
+}
+@media(max-width:820px){
+.hero{grid-template-columns:1fr 1fr;padding:36px 0}
+.layout{display:block}
+.byline{font-size:12px}
+.toc{padding:8px 0 17px;border-bottom:1px solid var(--line)}
+.toc a,.toc a[aria-current]{border:0;text-decoration:none;background:var(--soft);padding:6px 10px;border-radius:6px}
+.toc a[aria-current]{background:var(--wash)}
+h1{font-size:5.38vw}
+.question{font-size:2.6vw}
+article>section{padding-block:36px}
+.actions{gap:15px;font-size:14px;margin-top:20px}
+.try{padding:8px 14px}
+}
+@media(max-width:700px){
+.wrap{padding:0 5%}
+.hero{grid-template-columns:1fr;gap:25px;padding-bottom:29px}
+.art{width:min(100%,485px);justify-self:center}
+.art figcaption{margin-top:8px}
+h1{font-size:clamp(34px,10.1vw,58px)}
+.question{font-size:clamp(19px,5.3vw,25px)}
+.lede{margin-block:12px}
+.row{min-height:56px}
+.row a{font-size:16px}
+.row a:before{width:20px;height:20px}
+.row button{font-size:13px;padding-inline:10px}
+.toc{display:grid;grid-template-columns:repeat(3,1fr)}
+.toc a,.toc a[aria-current]{font-size:12px;text-align:center;padding:7px 1px}
+.flow{grid-template-columns:1fr;gap:25px}
+.flow>div+div:before{content:"↓";left:50%;top:-14px;transform:translate(-50%,-50%);font-size:18px}
+.flow>div{display:flex;align-items:center;gap:5px;justify-content:center;flex-wrap:wrap;padding:9px;font-size:14px}
+.flow span{width:100%}
+.backflow{width:95%;border:none;margin:8px auto;height:auto}
+.backflow:before{content:"↺ ";position:static;border:none}
+.backflow span{position:static;padding:0}
+article p,.steps li{font-size:15px}
+.observations>div,.papers>a{grid-template-columns:1fr;gap:5px}
+.papers span{grid-column:auto}
+.twocontrol{grid-template-columns:1fr;gap:6px}
+.decompose{display:grid;justify-items:center;gap:0;line-height:1.45}
+.decompose small{display:inline;margin-left:12px}
+.decompose>span{color:var(--sub)}
+.toolbar{align-items:flex-start}
+.panel{padding:16px}
+.switch{gap:6px}
+.switch button,select{font-size:13px;padding:7px 9px}
+.method,.barrow,.micro{gap:6px;font-size:13px}
+.method strong,.barrow b{width:61px;font-size:12px}
+.method b{width:68px}
+.direction,.ticks{margin-right:67px;margin-left:74px}
+.result{padding:11px 12px;font-size:14px}
+td,th,caption{font-size:13px;padding:8px 10px}
+.tailrow{gap:8px}
+.tailrow>div:first-child{width:66px;font-size:13px}
+.micro b{width:54px;font-size:12px}
+.tailrow small,.minor,.cite,details p{font-size:13px}
+#rscplot .barrow span{width:83px;font-size:12px}
+#rscplot .barrow b{width:101px;font-size:11px}
+.seqgroup{display:block;padding:10px 0}
+.steps li{padding-left:36px}
+.steps li:before{font:600 13px/26px var(--mono);width:26px}
+details{padding:12px}
+footer{font-size:12px}
+}
+@media(max-width:365px){
+.toc{grid-template-columns:repeat(2,1fr)}
+.key{gap:8px}
+#rscplot .barrow{display:grid;grid-template-columns:1fr auto}
+#rscplot .barrow .rail{grid-row:2;grid-column:1/-1;height:9px}
+#rscplot .barrow span{width:auto}
+}
+@media print{
+.hero{padding-top:0}
+.actions{display:none}
+*{print-color-adjust:exact}
+}
+h1{letter-spacing:-.039em;word-spacing:.02em}
+.art figcaption{text-wrap:balance}
+@media(max-width:910px){.byline{display:grid;grid-template-columns:max-content auto;column-gap:15px}}
+@media(max-width:520px){
+#preset{display:grid;grid-template-columns:repeat(2,1fr)}
+.toc{grid-template-columns:repeat(2,minmax(0,1fr))}
+.toc a,.toc a[aria-current]{font-size:13px}
+.art svg text{font-size:18px}
+}
+
+</style>
+<noscript><style>button,select,.twocontrol input{display:none}.row a{margin-right:auto} #gap{display:inline;pointer-events:none}#setting,#task,#topk{display:inline;pointer-events:none}</style></noscript>
+</head>
+<body id="top">
+<header class="topbar">
+  <div class="wrap row"><a href="../../index.html">← Paperlog</a><button type="button" id="bookmark" data-id="training/score-centering">收藏</button><button type="button" id="theme">深色</button></div>
+</header>
+<main class="wrap">
+  <div class="hero">
+<div class="intro">
+<div class="kicker"><i></i> 强化学习　/　论文精读</div>
+<h1>Score <span>Centering</span></h1>
+<div class="question">奖励都一样，策略为何还会漂移？</div>
+<p class="lede">用两个候选词算清离策略梯度的偏移，再看 SC、RSC 和 SeqSC 如何应对量化、异步训练与序列权重。</p>
+<div class="byline"><span>Martin Marek, Max Ryabinin</span><time>2026-09-17</time><a href="https://arxiv.org/abs/2609.20807">论文主页 ↗</a><a href="https://arxiv.org/pdf/2609.20807">原文 PDF ↗</a></div>
+<div class="actions"><a class="try" href="#lab">动手算一步 <b>↓</b></a><a href="#evidence">查看实验对照 ↘</a></div>
+</div>
+<figure class="art">
+<svg viewBox="0 0 500 342" role="img" aria-label="假设两个词奖励相同，采样器选择 A 的概率为 0.2，训练器为 0.6。平移前得分期望为负 0.4，平移后为零。">
+<defs>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="var(--sub)" opacity=".25"/></pattern>
+<linearGradient id="veil" x2="0.85" y2="0.45"><stop stop-color="var(--wash)" stop-opacity=".18"/><stop offset="1" stop-color="var(--wash)" stop-opacity=".88"/></linearGradient>
+<pattern id="stripe" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(35)"><path d="M1 0v6" stroke="var(--accent)" stroke-width="2" opacity=".5"/></pattern>
+<marker id="pointer" markerWidth="8" markerHeight="8" orient="auto" refX="6.5" refY="4"><path d="M0 0 7 4 0 8" fill="none" stroke="var(--accent)" stroke-width="1.25"/></marker>
+<g id="axis"><path d="M26 0H475m-7-5 7 5-7 5" fill="none" stroke="var(--sub)" stroke-width="1.3"/><path d="M35-4v8m50-8v8m50-8v8m50-8v8m50-8v8m50-8v8m50-8v8m50-8v8m50-8v8" stroke="var(--sub)"/></g>
+<g id="cloud"><circle r="25" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/><circle r="24" fill="url(#stripe)"/><circle r="13" fill="var(--panel)"/><text y="6" text-anchor="middle" fill="var(--accent)" font-size="17" font-weight="650">B</text><circle cx="250" r="12.5" fill="var(--accent)"/><text x="250" y="5" text-anchor="middle" fill="var(--panel)" font-size="14" font-weight="650">A</text></g>
+</defs>
+<rect width="500" height="342" rx="17" fill="url(#veil)"/><rect width="500" height="342" rx="17" fill="url(#dots)"/>
+<use href="#axis" x="0" y="102"/><use href="#axis" x="0" y="261"/>
+<path d="M235 43V306" stroke="var(--sub)" stroke-dasharray="4 5" opacity=".75"/>
+<path d="M135 102H235" stroke="var(--hot)" stroke-width="4"/>
+<g fill="var(--ink)" font-weight="620" font-size="17"><text x="25" y="33">原始得分</text><text x="25" y="205">中心化后</text></g>
+<use href="#cloud" x="85" y="102"/><use href="#cloud" x="185" y="261"/>
+<g fill="var(--sub)" text-anchor="middle" font-family="var(--mono)" font-size="15"><text x="85" y="64">−0.60</text><text x="335" y="74">+0.40</text><text x="235" y="88">0</text><text x="185" y="307">−0.20</text><text x="435" y="299">+0.80</text></g>
+<g fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#pointer)"><path d="M85 137C85 175 185 177 185 226"/><path d="M335 123C335 173 435 186 435 239"/></g>
+<path d="M135 94l8 8-8 8-8-8Z" fill="var(--hot)"/><path d="M235 253l8 8-8 8-8-8Z" fill="var(--accent)"/>
+<g font-weight="650" font-size="17"><text x="128" y="139" fill="var(--hot)">均值 −0.40</text><text x="255" y="242" fill="var(--accent)">均值 0</text></g>
+<g transform="translate(235 178)"><rect x="-65" y="-17" width="130" height="34" rx="17" fill="var(--accent)"/><text y="6" font-size="16" font-weight="620" fill="var(--panel)" text-anchor="middle">整体 +0.40</text></g>
+</svg>
+<figcaption>圆面积对应采样概率。A 占 20%，B 占 80%，平移后均值归零。</figcaption>
+</figure>
+  </div>
+  <noscript><p class="note">此处显示默认算例和实验结果。启用 JavaScript 可切换参数与任务。</p></noscript>
+  <div class="layout">
+    <nav class="toc" aria-label="章节目录"></nav>
+    <article>
+<section id="why" data-nav="漂移的来源">
+<h2>每个答案都得一分，模型还在学什么？</h2>
+<p>假设模型可以用 A 或 B 续写，评判器无论看到哪个都给 +1。理想情况下，多采几次取平均，策略不该偏向任何一边。现在让训练器认为 A 的概率是 60%，而负责生成的采样器实际只有 20% 的机会选 A。每采 100 次，平均就比训练器预期少见 40 次 A。</p>
+<p>普通策略梯度会提高被奖励的词的概率。B 出现得过多，训练器就会追着采样器提高 B 的概率。这个方向来自两个分布的差异，奖励本身没有提供任何偏好。<strong>Score Centering（SC）要消除的就是这种有方向的偏移。</strong></p>
+<figure class="panel loop">
+<div class="flow">
+<div><small>01　推理引擎</small><b>采样分布 q</b><span>生成回答，记录概率</span></div>
+<div><small>02　环境</small><b>评估回答</b><span>返回奖励或优势</span></div>
+<div><small>03　训练引擎</small><b>训练分布 p</b><span>重算概率，更新参数</span></div>
+</div>
+<div class="backflow"><span>同步新参数，采样器再次生成</span></div>
+<figcaption>如果量化每轮都引入同向误差，同步可能把刚学到的偏差带入下一轮。若采样器一直固定，就没有同样的反馈过程。</figcaption>
+</figure>
+<p>两个引擎即使读入同一份参数，也会因量化、浮点归约次序或 MoE 路由差异而产生不同概率。异步时，回答还可能来自旧检查点。两类情况都让训练器拿着别的分布采出的样本更新，通常称为训练与推理不一致（TIM）。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=2">原论文 §2–3</a></p>
+<p>这里的 <strong>score</strong> 指某个词的<strong>对数概率对模型参数的梯度</strong>，它是一个向量。奖励由评判器给出，是标量。为了看清方向，先只看梯度沿 A 的 logit（softmax 前分数）这一维的分量。</p>
+</section>
+<section id="lab" data-nav="双词实验">
+<h2>把奖励一起抬高，更新竟能反向</h2>
+<p>沿用上面的两个词，固定训练器 <i>p</i>(A) = 0.60。共同奖励为 c，B 得 c 分，A 在此基础上加上你选的分差。采到 A 时得分为 1 − 0.60 = +0.40，采到 B 时为 −0.60。下图穷举两种结果，显示<strong>梯度上升的期望方向</strong>。正号表示提高 A 的 logit，负号表示降低它。</p>
+<div class="panel lab">
+<div class="toolbar"><b>双词实验</b><small>教学算例 · 单步、同一前缀</small></div>
+<div class="switch" id="preset" role="group" aria-label="算例预设"><button>奖励相同</button><button>偏好 A</button><button>分布一致</button><button>稀有词 A</button></div>
+<div class="twocontrol">
+<label>采样器 q(A) <output id="qtext" for="q">20%</output><input id="q" type="range" min="2" max="98" value="20" step="1"></label>
+<label>共同奖励 c <output id="ctext" for="c">+1</output><input id="c" type="range" min="-1" max="2" value="1" step=".1"></label>
+</div>
+<div class="oneline"><label for="gap">A 比 B 多得多少分</label><select id="gap"><option value="0">0 分</option><option value="1">1 分</option><option value="-1">−1 分</option></select></div>
+<div class="table-scroll close" tabindex="0"><table><caption>每个候选词对 A 的 logit 的影响</caption><thead><tr><th>词</th><th>采样 q</th><th>奖励 R</th><th>得分 s</th><th>中心化 s − s̄</th><th>比率 p/q</th></tr></thead><tbody id="tokens"><tr><th scope="row">A</th><td>0.2</td><td>+1</td><td>+0.4</td><td>+0.8</td><td>3</td></tr><tr><th scope="row">B</th><td>0.8</td><td>+1</td><td>−0.6</td><td>−0.2</td><td>0.5</td></tr></tbody></table></div>
+<div class="direction"><span>← 降低 A</span><span>提高 A →</span></div>
+<div id="methods"><div class="method"><b>PG</b><div class="bipolar"><i class="minus" style="width:40%;left:10%"></i></div><strong>−0.4</strong></div><div class="method"><b>SC</b><div class="bipolar"><i class="plus" style="width:0%;left:50%"></i></div><strong>0</strong></div><div class="method"><b>完整 IS</b><div class="bipolar"><i class="plus" style="width:0%;left:50%"></i></div><strong>0</strong></div><div class="method"><b>TIS</b><div class="bipolar"><i class="minus" style="width:7.9999999999999964%;left:42%"></i></div><strong>−0.08</strong></div><div class="method"><b>TIS + SC</b><div class="bipolar"><i class="minus" style="width:2.7755575615628914e-15%;left:50%"></i></div><strong>0</strong></div><div class="ticks"><span>−0.5</span><span>0</span><span>+0.5</span></div></div>
+<div id="labresult" class="result" aria-live="polite">普通更新 −0.4，其中漂移 −0.4。SC 保留的信号为 0。 两个词奖励相同，SC 和未截断 IS 的期望更新均为 0。</div>
+<details open><summary>展开两条计算路径</summary><div id="calc"><p>平均得分 s̄ = 0.2 × (0.4) + 0.8 × (−0.6) = <b>−0.4</b></p><p>PG = 0.2 × (0.4) + 0.8 × (−0.6) = <b>−0.4</b></p><p>SC = 0.2 × (0.8) + 0.8 × (−0.2) = <b>0</b></p><small>括号内分别为各词的得分或奖励乘得分。条形刻度 ±0.5。</small></div></details>
+</div>
+<p>试试“偏好 A”，再把共同奖励从 1 滑到 0。两词的奖励差一直是 1，未经校正的梯度却变了方向。SC 两次都给出 +0.16。同样的奖励差在训练分布下给出 +0.24。<strong>消除漂移与恢复目标分布的梯度，是两个不同的问题。</strong></p>
+<p class="minor">图中 PG 为未经校正的策略梯度，IS 为完整重要性采样，TIS 把每个词的比率截到 2。条形共用以 0 为中心的对称刻度，刻度随算例调整。数值按概率精确求和后显示至多四位小数，未做随机抽样。</p>
+</section>
+<section id="proof" data-nav="梯度推导">
+<h2>从期望更新里分离出漂移</h2>
+<p>固定前缀 <i>h</i>，令 <i>p</i> = π<sub>θ</sub>(· | h) 为训练器的下一词分布，<i>q</i> 为实际采样分布。二者都是长度 <i>V</i> 的概率向量。参数 θ 有 <i>d</i> 维，词 <i>v</i> 的得分 <i>s</i><sub>v</sub> = ∇<sub>θ</sub> log <i>p</i><sub>v</sub> 也有 <i>d</i> 维。下式中 <i>Y</i> 是这一位置采到的词，<i>R</i> 可以是整条回答的回报或已停止求导的优势。期望包含当前词以及后续生成的随机性。</p>
+<h3>第一步　哪一项应该为零？</h3>
+<div class="eqn">E<sub>p</sub>[s<sub>Y</sub>] = ∑<sub>v</sub> p<sub>v</sub> ∇ log p<sub>v</sub> = ∇ ∑<sub>v</sub> p<sub>v</sub> = 0</div>
+<p>这个等式用到了同一个 <i>p</i>。换成从 <i>q</i> 抽样后，均值变成 <i>s̄</i> = ∑<sub>v</sub> q<sub>v</sub>s<sub>v</sub>，一般不再为零。对整个词表的 logits 求导更直观，得分是 <i>e</i><sub>Y</sub> − p，均值是 q − p。<i>e</i><sub>Y</sub> 是只在被选位置为 1 的向量。回到参数空间，还要通过 logits 对参数的雅可比矩阵做反向传播。</p>
+<h3>第二步　奖励与得分的乘积里有什么？</h3>
+<div class="decompose"><div>E<sub>q</sub>[R s<sub>Y</sub>]</div><span>=</span><div class="hot">E<sub>q</sub>[R] s̄<small>漂移 · 只看平均奖励</small></div><span>+</span><div class="blue">Cov<sub>q</sub>(R, s<sub>Y</sub>)<small>信号 · 选词与回报的关联</small></div></div>
+<p>当平均奖励为正，漂移把训练器往采样器拉。当平均奖励为负，方向相反。给所有奖励再加一个常数 <i>c</i>，未校正的期望更新就多出 <i>c s̄</i>。相关性明明没变，更新却变了。</p>
+<h3>第三步　每个前缀减去自己的均值</h3>
+<div class="eqn">s̃<sub>Y</sub> = s<sub>Y</sub> − s̄　→　E<sub>q</sub>[R s̃<sub>Y</sub>] = Cov<sub>q</sub>(R, s<sub>Y</sub>)</div>
+<p>对 logits 而言，<strong>(e<sub>Y</sub> − p) − (q − p) = e<sub>Y</sub> − q</strong>。精确中心化后，常数奖励下的期望贡献归零，单次采样仍可能产生更新。若 p = q，校正项本来就是零。上述关系针对单个前缀的条件期望，不能消除前缀和后续轨迹由 q 生成的差异。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=5">原论文式 (3)–(5)</a></p>
+<details><summary>GRPO 已经减过组内平均奖励，为什么还有漂移？</summary><p>同一道题的两条回答优势分别为 +1 和 −1，组均值为 0。若某个中间前缀只出现在成功回答中，走到那里以后，条件平均优势仍可能接近 +1。组内减均值作用于整题的奖励，SC 作用于每个前缀的得分。若能准确知道每个前缀的条件期望奖励，减去这个理想基线也能在期望上消掉同一项，但 SC 无需另外训练价值模型。</p></details>
+<details open><summary>重要性采样改权重，SC 改中心，怎样组合？</summary>
+<p>当 p 的支持集被 q 覆盖，完整轨迹比率 p(y)/q(y) 能把轨迹期望换回 p。比率可能在罕见样本上非常大。实际常用单词级权重 w<sub>v</sub> = f(p<sub>v</sub>/q<sub>v</sub>)，例如 TIS 取 min(r, 2)，MIS 丢弃区间外的词。单词比率只校正给定前缀的动作分布，截断还可能留下非零均值。</p>
+<div class="eqn">g = R [ w<sub>Y</sub>s<sub>Y</sub> − ∑<sub>v</sub> q<sub>v</sub>w<sub>v</sub>s<sub>v</sub> ]</div>
+<p>要减的是<strong>加权得分的期望</strong>。把权重移到整个括号外，通常会得到不同的更新。若 w = p/q 且未截断，校正项恰好为 0，SC 也就不能减轻此时的极端权重。上方“稀有词 A”中，A 只以 2% 的概率出现，单次权重却达到 30。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=13">附录 A.2，式 (9)</a></p></details>
+</section>
+
+<section id="implementation" data-nav="落地与近似">
+<h2>不保存全词表，如何估计中心？</h2>
+<p>SC 需要采样器对其他候选词的概率。以 15.2 万词的词表、FP32、1,024 条各 32,768 个位置的回答为例，只保存完整采样 logprob 就约需 <strong>20.4 TB</strong>。只存 128 个 FP32 值和对应 int32 索引时，约为 <strong>34.4 GB</strong>。这里 TB 和 GB 用十进制计量。这是按字节推算的数据量，未计实际采中词、对齐和通信，也不表示显存峰值。</p>
+<h3>保留最可能的 k 个词，用训练器补齐尾部</h3>
+<p>采样器记录头部集合 H 中的真实概率，保留它们原来的总质量。余下的词沿用训练器尾部分布的相对比例，整体乘上一个系数 ρ。此处 top-k 指记录哪些概率，采样时仍可选到尾部。</p>
+<div class="eqn">ρ = (1 − ∑<sub>H</sub> q<sub>v</sub>) / (1 − ∑<sub>H</sub> p<sub>v</sub>)<br>q̂<sub>v</sub> = q<sub>v</sub>（头部）或 ρp<sub>v</sub>（尾部）</div>
+<div class="panel tail">
+<div class="toolbar"><b>尾部近似会漏掉什么？</b><label>记录词数 <select id="topk" aria-label="头部记录词数"><option value="1">k = 1</option><option selected value="2">k = 2</option><option value="3">k = 3</option><option value="4">全词表</option></select></label></div>
+<p class="minor">四词教学算例。深色条为真实 q，蓝色条为重建 q̂。每条满宽代表 100%。</p>
+<div id="tailplot"><div class="tailrow"><div><b>A · 头部</b><small>p = 45%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:55.00000000000001%"></i></div><b>55%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:55.00000000000001%"></i></div><b>55%</b></div></div></div><div class="tailrow"><div><b>B · 头部</b><small>p = 30%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:24%"></i></div><b>24%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:24%"></i></div><b>24%</b></div></div></div><div class="tailrow"><div><b>C · 尾部</b><small>p = 20%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:11%"></i></div><b>11%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:16.800000000000004%"></i></div><b>16.8%</b></div></div></div><div class="tailrow"><div><b>D · 尾部</b><small>p = 5%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:10%"></i></div><b>10%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:4.200000000000001%"></i></div><b>4.2%</b></div></div></div></div>
+<div class="result" aria-live="polite" id="residual">尾部比例 ρ = 0.84。 重建误差 TV = 0.058（概率绝对差之和的一半）。D 的残余梯度为 +0.058。</div>
+</div>
+<p>恒定奖励 +1 时，近似中心化后 logit 梯度的期望为 <strong>q − q̂</strong>。尾部总质量相同也可能把概率配错给不同词。上例 k = 3 时，尾部只剩一个词，质量就唯一确定了。</p>
+<p>由 ∑<sub>v</sub> p<sub>v</sub>s<sub>v</sub> = 0，尾部的训练器加权得分等于头部对应项的相反数。于是近似中心只需在头部求和。实现时可以让自动微分计算下面的标量损失，sg 表示停止梯度。</p>
+<div class="eqn">ℒ = −R [ log p<sub>Y</sub> − ∑<sub>v∈H</sub> sg(q<sub>v</sub> − ρp<sub>v</sub>) log p<sub>v</sub> ]</div>
+<p class="minor">头部求和只涉及 k 项，训练器仍需对完整词表归一化。<a href="https://arxiv.org/pdf/2609.20807#page=12">原论文附录 A.1–A.3</a></p>
+<details><summary>PyTorch 教学实现 · 同时支持 SC 与 TIS + SC</summary>
+<p>所有输入按生成位置对齐。logp 是训练器的可求导对数概率，最后一维为 V。ids 与 logq_h 最后一维为 k。y、logq_y、adv 都不含词表维。这里返回逐位置损失，调用方还需屏蔽提示词、填充和环境观测，再按训练目标归约。</p>
+<pre tabindex="0"><code>def center_loss(logp, ids, logq_h, y, logq_y, adv, tis=False):
+    p_log = logp.float()
+    head = p_log.gather(-1, ids)
+    chosen = p_log.gather(-1, y[..., None]).squeeze(-1)
+    with torch.no_grad():
+        qh, ph = logq_h.float().exp(), head.exp()
+        qt = (1 - qh.sum(-1)).clamp_min(1e-6)
+        pt = (1 - ph.sum(-1)).clamp_min(1e-6)
+        rho = qt / pt
+        if tis:  # q * min(p/q, 2) = min(p, 2q)
+            alpha = (2 * rho).clamp_max(1)
+            coeff = torch.minimum(ph, 2 * qh) - alpha[..., None] * ph
+            wy = (chosen - logq_y.float()).clamp_max(0.69314718).exp()
+        else:
+            coeff = qh - rho[..., None] * ph
+            wy = 1.
+    center = (coeff * head).sum(-1)
+    return -adv.detach() * (wy * chosen - center)</code></pre>
+<p>假设已导入 torch，输入来自相容的归一化分布，各记录位置有效且所用对数概率有限。若实际采到的词不在头部，仍需另存其真实 logq_y。数值下限用于避免除零，尾部极小时会引入近似。若按完整词表精确计算，可直接求加权期望。</p>
+<p>加权版的头部系数是 q<sub>v</sub>w<sub>v</sub> − αp<sub>v</sub>，其中 α = ρ f(1/ρ)。TIS 上限为 2 时，α = min(1, 2ρ)。不要把校正项的 log p 一起 detach。<a href="https://github.com/martin-marek/score-centering">作者参考实现</a> · <a href="https://arxiv.org/pdf/2609.20807#page=13">式 (10)–(12)</a></p>
+</details>
+<h3>另一条路是独立抽样</h3>
+<p>在同一前缀下，从 q 独立、有放回地再抽 M 个候选词，把它们的得分（或加权得分）取平均。无需生成 M 条完整回答，也无需额外打分。候选词要独立于实际生成词和后续回报，重复抽到也照计。这个 Monte Carlo（MC）估计对条件中心无偏，但单批仍有噪声，采样器还要支持记录这些抽样。</p>
+<p>原论文图 5 的 top-32、top-128 与全词表曲线接近。后续 RSC 论文图 4 在 Qwen3‑32B、DAPO‑17K、每 64 次更新刷新采样器、BF16 或 FP8 生成的比较中，测试的 MC 方案均优于对应的 top-128。两篇的模型、任务和优化器不同，不能把 k = 128 当作通用充分条件。<a class="cite" href="https://arxiv.org/pdf/2611.21791#page=11">RSC §5.2</a></p>
+</section>
+<section id="evidence" data-nav="原论文实验">
+<h2>量化越重，SC 的优势越明显吗？</h2>
+<p>原论文把不同算法的<strong>校正规则</strong>放在同一套 REINFORCE 目标上。每题采 8 条，优势取 ±1 回报减去组均值，损失按有效词数归约。每批一次 SGD，学习率 0.01。作者只量化采样器，训练器使用 BF16。</p>
+<div class="panel empirical">
+<div class="toolbar"><b>30B MoE · 数学训练准确率 ↑</b><small>作者报告 · 原文图 1、§5.4</small></div>
+<p class="minor">Qwen3‑30B‑A3B‑Base · INTELLECT‑2 Math · 每批 16 题 × 8 条 · 最大长度 1,024 · 800 步 · 无路由回放</p>
+<div class="switch" id="precision" role="group" aria-label="选择采样量化精度"><button>FP8 KV</button><button>FP4 KV</button><button>INT4 KV</button></div>
+<div id="precplot"><p class="chartlabel">INT8 权重与激活，INT4 KV · 刻度 0–100%</p><div class="barrow"><span>PG</span><div class="blank"></div><b>＜5%</b></div><div class="barrow"><span>TIS</span><div class="rail"><i class="teal" style="width:12%"></i></div><b>12%</b></div><div class="barrow"><span>SC</span><div class="rail"><i class="plus" style="width:30%"></i></div><b>30%</b></div></div>
+<div class="result" aria-live="polite" id="precresult">SC 达到 30%，TIS 为 12%，其余参评方法终值均低于 5%。本图不把上界当成精确值。</div>
+<p class="minor">仅绘制正文明确写出的训练准确率。未列出精确值的曲线保留文字判断，不填 0。右侧数值取自作者正文，曲线使用居中滑动平均，阴影为 ±1 标准误。</p>
+</div>
+<p>最强量化下，30% 比 12% 高 <strong>18 个百分点</strong>。这里衡量采样器训练时的答对比例，不能换算成测试集提升或训练提速。实验特意放大量化和延迟，以便在短序列、有限步数内拉开差距。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=8">原文 §5.3–6</a></p>
+<h3>换一种失配，结论会变</h3>
+<div class="observations">
+<div><b>固定权重噪声</b><p>Qwen3‑0.6B‑Instruct 在 Countdown 上的留出准确率，3 个种子。噪声尺度从 0.01 到 0.02、0.05，TIS 从稳定变为约第 180 步和第 40 步崩溃。最大噪声下，SC、TIS + SC、MIS + SC 仍稳定。<a href="https://arxiv.org/pdf/2609.20807#page=7">图 3</a></p></div>
+<div><b>INT8 与旧策略</b><p>同一小模型，每批 64 题 × 8 条，长度上限 512。INT8 权重、激活及 KV 下，单用 SC 已很强。采样器每隔 64 步才更新时，TIS / MIS 加 SC 的训练准确率优于单用 SC。PPO 和 DAPO 的校正规则也能撑过旧策略实验，却在量化时崩溃。<a href="https://arxiv.org/pdf/2609.20807#page=8">图 4</a></p></div>
+<div><b>全词表消融</b><p>k = 128 时，30B 最强量化配置平均覆盖 99.45% 采样质量，最差批次 95.8%。图 5 中 30B 的 k = 32 和全词表各仅一个种子，曲线接近不能证明统计等价。作者自研 JAX 采样器在相同硬件下总用时与基线相差不到 1%，未测 vLLM、SGLang 的同等开销。<a href="https://arxiv.org/pdf/2609.20807#page=15">图 5、附录 A–B</a></p></div>
+</div>
+<details><summary>逐项核对基线、裁剪方式和种子数</summary>
+<div class="table-scroll" tabindex="0"><table><caption>原论文表 1 的对照范围</caption><thead><tr><th>规则</th><th>层级</th><th>处理方式</th></tr></thead>
+<tbody><tr><th>PG / naive IS</th><td>单词</td><td>单位权重 / 原始 p/q</td></tr>
+<tr><th>TIS / CISPO</th><td>单词</td><td>上限 2，两种符号均生效</td></tr>
+<tr><th>MIS / IcePop</th><td>单词</td><td>[0.5, 5] 之外丢弃</td></tr>
+<tr><th>PPO / DAPO</th><td>单词</td><td>按优势符号单侧裁剪，区间 [0.8, 1.2] / [0.8, 1.28]</td></tr>
+<tr><th>GSPO</th><td>序列</td><td>比率几何均值，区间 [0.9997, 1.0004]</td></tr>
+<tr><th>TOPR</th><td>序列</td><td>仅负优势，比率上限 1</td></tr>
+<tr><th>DPPO</th><td>单词</td><td>二元总变差阈值 0.2，保留 IS 权重</td></tr></tbody></table></div>
+<p>PPO 类对照另有负优势比率超过 3 的保护。原作者省去部分方法的动态采样、长度惩罚或独立 PPO 目标，因此排名只适用于这里的规则。图 1 的 FP8 KV 每个方法一个种子。FP4 / INT4 KV 下 SC 为 5 / 4，TIS 为 4 / 3，MIS 为 3 / 3，naive IS 为 2 / 1，其余各一个。实验主要使用每节点 8 张 H100 SXM。<a href="https://arxiv.org/pdf/2609.20807#page=16">表 1–2</a></p>
+</details>
+</section>
+
+<section id="rsc" data-nav="RSC 与策略距离">
+<h2>RSC 把训练器拉回哪一个策略？</h2>
+<p class="source">2026.11.16　Bai 等 · <a href="https://arxiv.org/abs/2611.21791">Regularized Score Centering ↗</a></p>
+<p>让智能体学会开门。旧策略开门后往往找不到钥匙，开门的历史回报就很低。新策略可能已经会找钥匙，开门对它很有价值。即使把“开门”这一步的得分中心算准，旧轨迹仍低估了新策略的后续能力。</p>
+<p>RSC 在 SC 或 SC + TIS 的目标上减去反向 KL 惩罚，约束当前策略与生成这条数据的行为策略之间的距离。采样器一更新，参考分布也随之改变。</p>
+<div class="eqn">J<sub>RSC</sub> = J<sub>中心化</sub> − β E<sub>h</sub> [ D<sub>KL</sub>(p<sub>θ</sub>(· | h) ∥ q(· | h)) ]</div>
+<p class="minor">这里展示未截断的目标形式。作者在部分受控实验中还对 KL 估计的比率单独设上限。理论保证依赖覆盖、策略偏移范围和估计精度等条件，不能直接套到任意异步训练。<a href="https://arxiv.org/pdf/2611.21791#page=6">§3.2–4</a></p>
+<div class="panel empirical">
+<div class="toolbar"><b>六项智能体任务 · 最终评估 ↑</b><select aria-label="选择智能体任务" id="task"><option>WebShop</option><option>TextWorld Cooking</option><option selected>AppWorld dev</option><option>BabyAI</option><option>Crafter</option><option>Craftax</option></select></div>
+<p class="minor" id="taskunit">评估得分（%） · 条形刻度 0–20 · 均值 ± 标准差</p><div id="rscplot"><div class="barrow"><span>IS</span><div class="rail"><i class="slate" style="width:32.15%"></i></div><b>6.43 ± 11.14</b></div><div class="barrow"><span>序列 MIS</span><div class="rail"><i class="slate" style="width:35.1%"></i></div><b>7.02 ± 5.26</b></div><div class="barrow"><span>TIS</span><div class="rail"><i class="slate" style="width:0%"></i></div><b>0.00 ± 0.00</b></div><div class="barrow"><span>IS-PPOClip</span><div class="rail"><i class="slate" style="width:46.8%"></i></div><b>9.36 ± 3.65</b></div><div class="barrow"><span>SC</span><div class="rail"><i class="teal" style="width:61.4%"></i></div><b>12.28 ± 1.75</b></div><div class="barrow"><span>SC + TIS</span><div class="rail"><i class="teal" style="width:61.4%"></i></div><b>12.28 ± 4.64</b></div><div class="barrow"><span>RSC</span><div class="rail"><i class="plus" style="width:55.55%"></i></div><b>11.11 ± 3.65</b></div><div class="barrow"><span>RSC + TIS</span><div class="rail"><i class="plus" style="width:70.2%"></i></div><b>14.04 ± 1.75</b></div></div>
+<div class="result" id="rscmsg" aria-live="polite">同用 TIS 时，RSC 相对 SC 的均值差为 +1.76 个百分点。这里只比较同一任务，不把不同量纲的分数相加。</div>
+<p class="minor">Qwen3‑4B‑Base，BF16 训练、FP8 采样、BF16 KV，Adam 学习率 10⁻⁶，每步 16 个任务，采样器每 64 次更新刷新。AppWorld 统一先做 32 步监督微调。BF16 贪心评估，报告 3 个种子的均值 ± 样本标准差。<a href="https://arxiv.org/pdf/2611.21791#page=15">表 1</a> · <a href="https://arxiv.org/pdf/2611.21791#page=22">附录 A.2</a></p>
+</div>
+<p>AppWorld 上 12.28% 到 14.04% 相差 1.76 个百分点，相对提升约 14.3%。BabyAI 上常见的“9.9 倍”取 IS-PPOClip 的 1.83% 作分母，若换成不带 TIS 的 RSC（7.32%），则为约 2.47 倍。WebShop 的前两名仅差 0.01 个百分点，无法据此判断哪种更强。</p>
+<h3>同一套软件工程任务，改变学习率后结果反转</h3>
+<div class="table-scroll" tabindex="0"><table><caption>SWE-bench Verified · Average@8（%，越高越好）</caption>
+<thead><tr><th>学习率</th><th>IS</th><th>TIS</th><th>SC</th><th>SC + TIS</th><th>RSC</th><th>RSC + TIS</th></tr></thead>
+<tbody><tr><th>10⁻⁶</th><td>57.08</td><td>52.33</td><td>58.48</td><td>59.06</td><td><b>61.14</b></td><td>54.77</td></tr>
+<tr><th>2 × 10⁻⁶</th><td>0.40</td><td>51.51</td><td>21.13</td><td>36.04</td><td>47.89</td><td><b>54.47</b></td></tr></tbody></table></div>
+<p>只比较带 TIS 的两列，加 KL 在第一档下降 4.29 个百分点，在第二档上升 18.43 个百分点。每组只有一个训练种子，这个反例足以提醒我们同时看学习率和实际偏移，但不能据此给出通用的最优 β。</p>
+<p class="minor">Qwen3.5‑35B‑A3B‑Base，2,394 个 SWE-Gym 任务，BF16，Adam，每批 16 × 8 条轨迹，最多 1,024 条并发。TIS 上限 2，RSC 用 β = 0.001 的未截断反向 KL。在 498 个有效任务上每题生成 8 次，取平均成功率，区别于至少成功一次的 pass@8。<a href="https://arxiv.org/pdf/2611.21791#page=16">表 2</a> · <a href="https://arxiv.org/pdf/2611.21791#page=24">附录 A.4</a></p>
+</section>
+<section id="seq" data-nav="序列级 SeqSC">
+<h2>整条回答共享权重，单词中心还管用吗？</h2>
+<p class="source">2026.12.01　Ruixiang Zhang · <a href="https://arxiv.org/abs/2612.02448">Sequence-Level Score Centering ↗</a></p>
+<p>假设第一步选 A 更容易让整条回答的比率触发裁剪。给每个词先减去普通均值，再乘上最终的序列权重 W，A 和 B 受到的缩放就会不同。即使优势固定为 1，更新仍会留下 Cov<sub>q</sub>(W, s<sub>Y</sub> | h)。</p>
+<div class="eqn">W<sub>t</sub>(v) = E<sub>q</sub>[W | h, Y<sub>t</sub> = v]<br>c<sub>t</sub> = ∑<sub>v</sub> q<sub>t</sub>(v) W<sub>t</sub>(v) s<sub>t</sub>(v)</div>
+<p>正确的中心需要知道每个候选词对应的<strong>未来平均权重</strong>。如果等整条回答生成完才裁剪，就要考虑所有可能后缀是否越界。SeqSC 改变了权重的计算过程。</p>
+<ol class="steps">
+<li><b>让每一步的乘数条件均值为 1。</b> 令 r = p/q，在基本形式中用 rᵃ / E<sub>q</sub>[rᵃ | h] 更新累计比率。普通序列乘积取 a = 1，长度归一版本取 a = 1/L，L 是预先给定的长度上限。</li>
+<li><b>第一次越界就停止更新比率。</b> 在有界长度和可由前缀确定的边界下，累计比率构成可停的鞅，未来乘子的条件期望可消去。停止的是权重演化，模型仍然生成后续词。</li>
+<li><b>根据边界规则计算中心。</b> GSPO 版本对越界位置及后缀置零，但首次越界位置仍要计算候选中心。截断版本则保留截断后的权重。Seq-TIS 和 TOPR 还有按符号、模型设置的细节。<a href="https://arxiv.org/pdf/2612.02448#page=6">§4、表 1</a></li>
+</ol>
+<div class="panel empirical">
+<div class="toolbar"><b>十五种失配设置</b><div class="switch" id="metric" role="group" aria-label="序列级指标"><button>评估准确率</button><button>崩溃率</button></div></div>
+<p id="sequnit" class="minor">留出集最终准确率（%，越高越好） · 刻度 0–100%</p>
+<div class="key"><span>原方法</span><span>加单词 SC</span><span>加 SeqSC</span></div>
+<div id="seqplot"><div class="seqgroup"><b>Seq-TIS</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:60%"></i></div><b>60.0%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:57.3%"></i></div><b>57.3%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:71.9%"></i></div><b>71.9%</b></div></div></div><div class="seqgroup"><b>GSPO</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:24.5%"></i></div><b>24.5%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:60.1%"></i></div><b>60.1%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:72.8%"></i></div><b>72.8%</b></div></div></div><div class="seqgroup"><b>TOPR</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:30.6%"></i></div><b>30.6%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:66.8%"></i></div><b>66.8%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:73.4%"></i></div><b>73.4%</b></div></div></div></div><div id="seqmsg" class="result" aria-live="polite">相对单词 SC，SeqSC 在 Seq-TIS、GSPO、TOPR 上的平均增幅分别为 14.6、12.7、6.6 个百分点。</div>
+<p class="minor">Qwen3‑0.6B / 4B / 8B 在 Countdown，30B‑A3B 在 INTELLECT‑2 Math 且无路由回放。15 组设置覆盖权重噪声、量化和旧策略，组中心化、SGD、每题 8 条。评估用 BF16，先取各设置最终准确率的跨运行中位数，再平均。崩溃率按运行合并，两者分母不同。<a href="https://arxiv.org/pdf/2612.02448#page=12">表 2</a> · <a href="https://arxiv.org/pdf/2612.02448#page=28">表 8–9</a></p>
+</div>
+<p>这里“崩溃”指最后 5% 步的平滑训练准确率均值低于峰值的一半，30B 全批无解也计入。Seq-TIS 在强失配时可能把权重压到接近零，训练停滞却不触发崩溃判据。0.6B 的 INT8 条件下，TOPR + SC 的评估准确率为 72.0%，换成 SeqSC 后是 64.2%。平均收益不代表逐项占优。</p>
+<details open><summary>消融显示，大部分提升来自哪一步？</summary>
+<p>在 0.6B、权重噪声 σ = 0.01 时，GSPO 的最终评估准确率中位数为 7.1%，加单词 SC 为 15.0%。保持单词 SC，换成均值归一和可选停止的比率后已达 65.3%，再换精确中心是 66.6%。这组结果里，权重构造解释了大部分提升。精确性指规定条件下的中心恒等式，实际 top-k 仍有近似。<a href="https://arxiv.org/pdf/2612.02448#page=15">表 3</a></p></details>
+</section>
+
+<section id="distance" data-nav="异步训练边界">
+<h2>校正了漂移，为什么小批量仍会崩？</h2>
+<p class="source">2026.12.14　Liu、Fang、Agarwal · <a href="https://arxiv.org/abs/2612.21267">Drift and Distance ↗</a></p>
+<p>这篇研究把两个变量分开。漂移描述奖励基线如何推着模型更新，距离描述训练器离生成数据的策略有多远。即使每一步都消掉前者，梯度噪声和有用的学习信号也都能增大后者。</p>
+<p>作者固定一次采样时的权重，把生成结果分成 N 批，按顺序做 N 次 SGD，模拟异步过期。末批最大滞后为 N − 1。一次同步间隔 64 批，在这里记作最大滞后 63。批量 B 按<strong>每次优化的回答数</strong>计，不能直接与提示词数量或真实服务的并发数互换。</p>
+<div class="panel empirical">
+<div class="toolbar"><b>只看 SC，会得到几种结论？</b><select id="setting" aria-label="选择异步实验"><option>0.8B · 滞后 15 · B=64</option><option selected>0.8B · 滞后 63 · B=32</option><option>0.8B · 滞后 63 · B=64</option><option>4B · 滞后 15 · B=16</option></select></div>
+<div id="seeds"><div tabindex="0" class="table-scroll"><table><caption>记录崩溃步数，完成仅表示运行到终点</caption><thead><tr><th>方法</th><th>种子 1</th><th>种子 2</th><th>种子 3</th><th>崩溃</th></tr></thead><tbody><tr><th scope="row">SC</th><td class="hot">第 448 步</td><td>完成</td><td class="hot">第 64 步</td><td><b>2/3</b></td></tr><tr><th scope="row">SC + TIS</th><td class="hot">第 384 步</td><td class="hot">第 192 步</td><td class="hot">第 128 步</td><td><b>3/3</b></td></tr><tr><th scope="row">SC + MIS</th><td>完成</td><td class="hot">第 384 步</td><td>完成</td><td><b>1/3</b></td></tr><tr><th scope="row">SC + TIS + top-p</th><td>完成</td><td>完成</td><td>完成</td><td><b>0/3</b></td></tr><tr><th scope="row">TIS</th><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td class="hot">第 128 步</td><td><b>3/3</b></td></tr><tr><th scope="row">MIS</th><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td><b>3/3</b></td></tr></tbody></table></div></div>
+<div class="result" id="seedmsg" aria-live="polite">SC 的 3 次训练里有 2 次崩溃，另一次训练奖励从最佳 60% 退到终点 8%。SC + TIS 三次均崩溃，加入 top-p 与掩码回放后这三次完成。</div>
+<p class="minor">Qwen3.5‑0.8B‑Base / GSM8K，学习率 0.03，或 Qwen3.5‑4B‑Base / DAPO‑Math‑17k，学习率 0.033。SGD，每题 8 条，vLLM 记录 top-32，生成最长 4,096。崩溃指首次整轮奖励低于 1%。空缺的对照没有填零。<a href="https://arxiv.org/pdf/2612.21267#page=5">表 1</a> · <a href="https://arxiv.org/pdf/2612.21267#page=21">附录表 6–7</a></p>
+</div>
+<h3>大批量消除了哪部分距离？</h3>
+<div class="eqn">D<sub>KL</sub>(q ∥ p<sub>k</sub>) ≈ c<sub>噪声</sub> η² k / B + c<sub>信号</sub> η² k²</div>
+<p>这是靠近采样策略、各步噪声近似不相关且平均梯度变化较小时的局部近似。η 是学习率，k 是同步后更新步数。固定其他条件，B 从 16 提到 128，噪声项约缩至 1/8，信号项不变。若信号项已占主导，缩短同步间隔更直接。增加 B 还会在相同步数下消耗更多样本。<a class="cite" href="https://arxiv.org/pdf/2612.21267#page=8">式 (5) 与表 3</a></p>
+<p>4B、最大滞后 15 时，B = 128 的 SC 在 AIME 2024 / 2025 上平均 36.9%，SC + TIS 为 34.1%，SC + MIS 为 37.0%，on-policy 为 33.8%。每种方法只有一个训练种子，每题 16 次采样，on-policy 跑 160 步，其余 320 步。B = 16 时，加 β = 0.01 的 KL 惩罚避免了三次崩溃，报告的 AIME 平均仅 21.3%。其他小批量配置崩溃或退化，未做这组评估。<a class="cite" href="https://arxiv.org/pdf/2612.21267#page=7">表 2、图 7</a></p>
+<p class="note"><strong>注意 KL 的方向。</strong>这里的稳定化实验使用 D<sub>KL</sub>(q ∥ p)，RSC 的正则目标用 D<sub>KL</sub>(p ∥ q)。两者都以行为策略为参照，梯度和配方不同，β 不能直接照抄。</p>
+</section>
+<section id="use" data-nav="复现清单">
+<h2>在自己的训练任务上，先验证这四件事</h2>
+<p>下面是基于四篇研究整理的实验顺序，每次尽量只改变一项。对比时同时控制采样预算、优化步数和评估设置，无法同时固定时分别报告。</p>
+<ol class="steps">
+<li><b>对齐真实采样概率。</b> 记录模型版本、词表、温度、截断与掩码。若用了 temperature 或 top-p，核对服务端返回的是实际处理后的 logprob。采样分布对某个候选概率为零时，IS 不能凭空恢复它。先排查错位、重复归一化和失效的 action mask。</li>
+<li><b>做恒定奖励检查。</b> 在固定前缀上穷举小词表，令优势恒为 1，先绕过组内减均值。普通梯度的 logit 均值应是 q − p，精确 SC 应为零，top-k 版应为 q − q̂。再令 p = q，检查 SC 是否退化回普通更新。训练中用样本均值时要留出采样误差。</li>
+<li><b>分开测量漂移与距离。</b> 对比 PG、TIS、SC、TIS + SC，追踪版本差、每词 KL、极端比率、被裁剪比例、熵、有效样本和留出集成绩。若只在陈旧批次出问题，先试更频繁同步、减学习率或增批，再单独试 KL。记录墙钟和实际 token 预算。</li>
+<li><b>按失配来源决定下一组实验。</b> 量化主导时验证 top-k 的覆盖和尾部误差。多轮交互中比较 MC 中心与正则项。整段共享权重时，把更换比率和更换中心拆成两次消融。不要只看训练曲线是否平稳。</li>
+</ol>
+<p><a href="https://verl.readthedocs.io/en/latest/algo/score_centering.html">verl 的 Score Centering 配方</a>给出了 sc、sc_tis、sc_mis 三个模式，示例用 RLOO、top-128 和 32K 上下文，与原论文的短序列设置不同。<a href="https://huggingface.co/docs/trl/main/en/async_grpo_trainer">TRL AsyncGRPOTrainer 文档</a>解释了何时需要 processed_logprobs。复现时请对照实际安装版本。</p>
+</section>
+<section id="refs" data-nav="原文与代码">
+<h2>原文、实现与数据出处</h2>
+<p>调研截至 2026 年 12 月 18 日，以下四篇均按 arXiv v1 核对。图中实验数值来自作者报告。双词、尾部分布和存储量是教学算例及公式估算，本页未训练模型。</p>
+<div class="papers">
+<a href="https://arxiv.org/abs/2609.20807v1"><small>09.17 · Marek &amp; Ryabinin</small><b>Score Centering Stabilizes Off-policy Reinforcement Learning ↗</b><span>式 (3)–(12)，图 1–5，附录 A、B</span></a>
+<a href="https://arxiv.org/abs/2611.21791v1"><small>11.16 · Bai 等</small><b>Regularized Score Centering ↗</b><span>§3–6，表 1–2，附录 A.1–A.4</span></a>
+<a href="https://arxiv.org/abs/2612.02448v1"><small>12.01 · Zhang</small><b>Sequence-Level Score Centering Stabilizes Off-Policy LLM Reinforcement Learning ↗</b><span>§3–6，表 2–3、8–9，附录 B–E</span></a>
+<a href="https://arxiv.org/abs/2612.21267v1"><small>12.14 · Liu、Fang、Agarwal</small><b>Drift and Distance: When Is Score Centering Enough in Asynchronous RL? ↗</b><span>§2–5，式 (5)，表 1–3、5–7</span></a>
+<a href="https://github.com/martin-marek/score-centering"><small>GitHub · 原论文代码</small><b>martin-marek / score-centering ↗</b><span>损失函数、实验配置和复现入口</span></a>
+</div>
+</section>
+
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const txt=(id,x)=>$(id).textContent=x;
+const round=(v,n=4)=>Number(v.toFixed(n));
+const fmt=(v,n=4)=>String(round(v,n)).replace('-','−');
+const signed=v=>(round(v)>0?'+':'')+fmt(v);
+function choose(id,cb,idx){
+ const buttons=[...$(id).querySelectorAll('button')];
+ const mark=n=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));
+ buttons.forEach((b,i)=>b.onclick=()=>{mark(i);cb(i)});
+ if(idx!==null){mark(idx);cb(idx)}
+ return mark;
+}
+// At a fixed prefix these are exact expectations in one logit coordinate.
+const examples=[[20,1,0],[20,1,1],[60,1,1],[2,1,1]];
+const names=['PG','SC','完整 IS','TIS','TIS + SC'];
+function lab(){
+ const q=Number($('q').value)/100,c=Number($('c').value),delta=Number($('gap').value);
+ const P=[.6,.4],Q=[q,1-q],R=[c+delta,c],S=[.4,-.6];
+ const E=f=>Q[0]*f(0)+Q[1]*f(1);
+ const ratio=P.map((p,i)=>p/Q[i]),clip=ratio.map(r=>Math.min(2,r)),mu=E(i=>S[i]);
+ const calc=(W,center)=>{
+    const m=center?E(i=>W[i]*S[i]):0;
+    return E(i=>R[i]*(W[i]*S[i]-m));
+ };
+ const g=[calc([1,1],false),calc([1,1],true),calc(ratio,false),calc(clip,false),calc(clip,true)];
+ txt('qtext',Math.round(q*100)+'%');txt('ctext',signed(c));
+ markPreset(examples.findIndex(([n,v,d])=>n===Math.round(q*100)&&c===v&&d===delta));
+ $('tokens').innerHTML=['A','B'].map((t,i)=>'<tr><th scope="row">'+t+'</th>'+[fmt(Q[i]),signed(R[i]),signed(S[i]),signed(S[i]-mu),fmt(ratio[i],3)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ const lim=Math.max(.25,Math.ceil(Math.max(...g.map(Math.abs))*4)/4);
+ $('methods').innerHTML=g.map((v,i)=>{
+   const w=Math.abs(v)/lim*50;
+   return '<div class="method"><b>'+names[i]+'</b><div class="bipolar"><i class="'+(v<0?'minus':'plus')+'" style="width:'+w+'%;left:'+(v<0?50-w:50)+'%"></i></div><strong>'+signed(v)+'</strong></div>';
+ }).join('')+'<div class="ticks"><span>−'+lim+'</span><span>0</span><span>+'+lim+'</span></div>';
+ const drift=E(i=>R[i])*mu;
+ let result='普通更新 '+signed(g[0])+'，其中漂移 '+signed(drift)+'。SC 保留的信号为 '+signed(g[1])+'。';
+ if(Math.abs(mu)<1e-10)result+=' 两个分布重合，五种方法一致。';
+ else if(delta===0)result+=' 两个词奖励相同，SC 和未截断 IS 的期望更新均为 0。';
+ else if(g[0]*g[1]<-1e-9)result+=' 漂移大到足以让普通更新指向奖励较低的词。';
+ else if(round(g[0])===0)result+=' 普通更新中，漂移与信号恰好抵消。';
+ else result+=' 移动共同奖励，观察哪些更新保持不变。';
+ if(Math.max(...ratio)>10)result+=' 罕见词的单次 IS 权重达到 '+fmt(Math.max(...ratio),2)+'，均值无法反映单批的波动。';
+ txt('labresult',result);
+ const terms=(v,u)=>fmt(Q[0])+' × ('+fmt(v)+') + '+fmt(Q[1])+' × ('+fmt(u)+')';
+ $('calc').innerHTML='<p>平均得分 s̄ = '+terms(S[0],S[1])+' = <b>'+signed(mu)+'</b></p><p>PG = '+terms(R[0]*S[0],R[1]*S[1])+' = <b>'+signed(g[0])+'</b></p><p>SC = '+terms(R[0]*(S[0]-mu),R[1]*(S[1]-mu))+' = <b>'+signed(g[1])+'</b></p><small>括号内分别为各词的得分或奖励乘得分。条形刻度 ±'+lim+'。</small>';
+}
+const markPreset=choose('preset',i=>{const [a,b,d]=examples[i];$('q').value=a;$('c').value=b;$('gap').value=d;lab()},null);
+for(const id of ['q','c','gap'])$(id).oninput=lab;
+lab();
+function tail(){
+ const n=Number($('topk').value),p=[.45,.3,.2,.05],q=[.55,.24,.11,.1];
+ const sum=a=>a.reduce((a,b)=>a+b,0);
+ const rho=n===4?0:sum(q.slice(n))/sum(p.slice(n));
+ const est=q.map((v,i)=>i<n?v:rho*p[i]);
+ const pc=x=>fmt(100*x,2)+'%';
+ const row=(v,j)=>'<div class="micro"><span>'+(j?'q̂':'q')+'</span><div class="rail"><i class="'+(j?'plus':'slate')+'" style="width:'+100*v+'%"></i></div><b>'+pc(v)+'</b></div>';
+ $('tailplot').innerHTML=q.map((v,i)=>'<div class="tailrow"><div><b>'+'ABCD'[i]+' · '+(i<n?'头部':'尾部')+'</b><small>p = '+pc(p[i])+'</small></div><div>'+row(v,0)+row(est[i],1)+'</div></div>').join('');
+ const tv=sum(est.map((v,i)=>Math.abs(v-q[i])))/2;
+ txt('residual',(n===4?'已记录全部概率，无需用到 ρ。':'尾部比例 ρ = '+fmt(rho)+'。')+' 重建误差 TV = '+fmt(tv)+'（概率绝对差之和的一半）。'+(tv<1e-9?'本例可精确重建。':'D 的残余梯度为 '+signed(q[3]-est[3])+'。'));
+}
+$('topk').onchange=tail;tail();
+function bar(name,v,val,tone='plus',max=100){
+ const mark=typeof v==='number'?'<i class="'+tone+'" style="width:'+v*100/max+'%"></i>':'';
+ return '<div class="barrow"><span>'+name+'</span><div class="'+(mark?'rail':'blank')+'">'+mark+'</div><b>'+val+'</b></div>';
+}
+const prec=[
+ {rule:'FP8 权重与激活，FP8 KV',scores:[58,null,null],note:'普通 PG 即可稳定训练，作者未在正文逐一列出 TIS 与 SC 的终点数值。轻度失配下，不能据此断言 SC 一定更好。'},
+ {rule:'FP8 权重与激活，FP4 KV',scores:[null,51,52],note:'PG 在 200 步内崩溃，MIS 训练后期崩溃。SC 和 TIS 均稳定，两个报告值仅差 1 个百分点。'},
+ {rule:'INT8 权重与激活，INT4 KV',scores:[null,12,30],note:'SC 达到 30%，TIS 为 12%，其余参评方法终值均低于 5%。本图不把上界当成精确值。'}
+];
+choose('precision',i=>{
+ const item=prec[i];
+ $('precplot').innerHTML='<p class="chartlabel">'+item.rule+' · 刻度 0–100%</p>'+item.scores.map((v,j)=>bar(['PG','TIS','SC'][j],v,v!==null?v+'%':j!==0?'未列数值':i===2?'＜5%':'崩溃',['slate','teal','plus'][j])).join('');
+ txt('precresult',item.note);
+},2);
+// Regularized Score Centering, Table 1: means and sample standard deviations, in table order
+const agents=[
+ [[40.94,36.13],[47.25,40.95],[0,0],[74.81,.28],[41.42,35.57],[52.21,30.06],[60.46,9.02],[74.80,1.15]],
+ [[21.77,16.42],[96.95,3.22],[19.77,13.45],[99.73,.25],[99.06,.80],[92.14,13.62],[95.29,4.32],[99.95,.08]],
+ [[6.43,11.14],[7.02,5.26],[0,0],[9.36,3.65],[12.28,1.75],[12.28,4.64],[11.11,3.65],[14.04,1.75]],
+ [[.13,.13],[1.71,1.75],[0,0],[1.83,1.36],[.80,.95],[.30,.32],[7.32,5.80],[18.06,1.77]],
+ [[1.02,.70],[1.93,.82],[.57,.44],[9.34,.46],[1.12,1.12],[3.27,1.89],[.94,.29],[14.21,3.40]],
+ [[.83,.96],[2.39,1.43],[.39,.63],[4.04,.27],[1.58,1.10],[3.20,.58],[1.46,.64],[4.71,.03]]
+];
+function agent(){
+ const i=$('task').selectedIndex,arr=agents[i],max=[100,100,20,20,20,5][i];
+ const unit=i<4?'评估得分（%）':i===4?'几何成就分':'每回合总回报';
+ const labels=['IS','序列 MIS','TIS','IS-PPOClip','SC','SC + TIS','RSC','RSC + TIS'];
+ txt('taskunit',unit+' · 条形刻度 0–'+max+' · 均值 ± 标准差');
+ $('rscplot').innerHTML=arr.map(([v,d],j)=>bar(labels[j],v,v.toFixed(2)+' ± '+d.toFixed(2),j<4?'slate':j<6?'teal':'plus',max)).join('');
+ const diff=arr[7][0]-arr[5][0];
+ txt('rscmsg','同用 TIS 时，RSC 相对 SC 的均值差为 '+signed(diff)+(i<4?' 个百分点。':' 分。')+'这里只比较同一任务，不把不同量纲的分数相加。');
+}
+$('task').onchange=agent;agent();
+const seq=[[[60,57.3,71.9],[24.5,60.1,72.8],[30.6,66.8,73.4]],[[5.1,3.1,3.1],[66,9.3,.7],[54,2.8,2.1]]];
+choose('metric',i=>{
+ txt('sequnit',i?'合并崩溃率（%，越低越好） · 刻度 0–100%':'留出集最终准确率（%，越高越好） · 刻度 0–100%');
+ $('seqplot').innerHTML=seq[i].map((row,j)=>'<div class="seqgroup"><b>'+['Seq-TIS','GSPO','TOPR'][j]+'</b><div>'+row.map((v,k)=>bar(['原方法','+ SC','+ SeqSC'][k],v,v.toFixed(1)+'%',['slate','teal','plus'][k])).join('')+'</div></div>').join('');
+ txt('seqmsg',i?'GSPO 从 9.3% 降至 0.7%。Seq-TIS 的两种中心化方案崩溃率均为 3.1%，但准确率差 14.6 个百分点。':'相对单词 SC，SeqSC 在 Seq-TIS、GSPO、TOPR 上的平均增幅分别为 '+seq[i].map(r=>fmt(r[2]-r[1],1)).join('、')+' 个百分点。');
+},0);
+// Drift and Distance: do not pool the single example in Table 1 with multi-seed Tables 6–7.
+const cases=[
+ [['PG',16],['IS',416],['TIS',288],['MIS',384],['SC',0],['SC + IS',416],['SC + TIS',0],['SC + MIS',0]],
+ [['SC',448,0,64],['SC + TIS',384,192,128],['SC + MIS',0,384,0],['SC + TIS + top-p',0,0,0],['TIS',64,64,128],['MIS',64,64,64]],
+ [['SC',0,64,64],['SC + TIS',0,256,0],['SC + MIS',384,0,384]],
+ [['IS',112,416,416],['SC',544,0,0],['SC + TIS',304,0,0],['SC + MIS',192,0,592],['SC + KL',0,0,0],['TIS',0,0,320],['MIS',336,336,192]]
+];
+function seeds(){
+ const i=$('setting').selectedIndex;
+ const head=i?'<th>种子 1</th><th>种子 2</th><th>种子 3</th><th>崩溃</th>':'<th>单次运行结果</th>';
+ $('seeds').innerHTML='<div tabindex="0" class="table-scroll"><table><caption>记录崩溃步数，完成仅表示运行到终点</caption><thead><tr><th>方法</th>'+head+'</tr></thead><tbody>'+cases[i].map(([name,...runs])=>'<tr><th scope="row">'+name+'</th>'+runs.map(n=>n?'<td class="hot">第 '+n+' 步</td>':'<td>完成</td>').join('')+(i?'<td><b>'+runs.filter(Boolean).length+'/3</b></td>':'')+'</tr>').join('')+'</tbody></table></div>';
+ txt('seedmsg',[
+ '这一轮 SC 即可训练到结束。完整 IS 的加权均值本来为零，加 SC 后仍在第 416 步因极端权重崩溃。此文 MIS 区间为 [0.2, 5]。',
+ 'SC 的 3 次训练里有 2 次崩溃，另一次训练奖励从最佳 60% 退到终点 8%。SC + TIS 三次均崩溃，加入 top-p 与掩码回放后这三次完成。',
+ '增加批量后，SC + TIS 的崩溃数从 3/3 变为 1/3，SC 仍有 2/3。样本数只有三次，不能用这些比例估计普遍风险。',
+ 'SC + KL 三次都完成，但最终训练奖励仅 37%、46%、27%，均低于各自峰值。完成训练与持续进步应分开判断。'
+ ][i]);
+}
+$('setting').onchange=seeds;seeds();
+})();
+</script>
+    </article>
+  </div>
+  <footer><span>Score Centering Stabilizes Off-policy Reinforcement Learning</span><a href="#top">回到页首 ↑</a></footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const theme = document.querySelector("#theme");
+  function syncTheme() {
+    theme.textContent = root.dataset.theme === "dark" ? "浅色" : "深色";
+    theme.setAttribute("aria-label", "切换到" + theme.textContent + "模式");
+  }
+  syncTheme();
+  theme.onclick = () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    syncTheme();
+    try { localStorage.setItem("paperlog.theme", JSON.stringify(root.dataset.theme)); } catch {}
+  };
+  const save = document.getElementById("bookmark");
+  if (save) {
+    const home = document.querySelector(".row a");
+    if (document.referrer && /^https?:$/.test(location.protocol)) {
+      const from = new URL(document.referrer);
+      const index = new URL(home.href);
+      if (from.origin === index.origin &&
+          (from.pathname === index.pathname || from.pathname === new URL(".", index).pathname)) {
+        home.href = from.href;
+      }
+    }
+    const read = () => {
+      const ids = JSON.parse(localStorage.getItem("paperlog.bookmarks") || "[]");
+      if (!Array.isArray(ids)) throw new Error("Invalid bookmarks");
+      return new Set(ids);
+    };
+    function syncSave(toggle) {
+      try {
+        const ids = read(), id = save.dataset.id;
+        if (toggle) {
+          if (ids.has(id)) ids.delete(id); else ids.add(id);
+          localStorage.setItem("paperlog.bookmarks", JSON.stringify([...ids]));
+        }
+        save.textContent = ids.has(id) ? "已收藏" : "收藏";
+        save.setAttribute("aria-pressed", String(ids.has(id)));
+      } catch { save.textContent = "收藏不可用"; save.disabled = true; }
+    }
+    syncSave(false);
+    save.onclick = () => syncSave(true);
+    window.addEventListener("storage", e => { if (e.key === "paperlog.bookmarks") syncSave(false); });
+  }
+  const nav = document.querySelector(".toc");
+  const sections = [...document.querySelectorAll("article > section[id][data-nav]")];
+  const links = sections.map((s,i) => {
+    const a = document.createElement("a");
+    s.dataset.label = String(i+1).padStart(2,"0") + " / " + s.dataset.nav;
+    a.textContent = s.dataset.label;
+    a.href = "#" + encodeURIComponent(s.id);
+    nav.append(a);
+    return a;
+  });
+  let active = -1;
+  function update() {
+    let n = 0;
+    sections.forEach((s,i) => { if (s.getBoundingClientRect().top <= 110) n = i; });
+    if (window.innerHeight + window.scrollY >= root.scrollHeight - 2) n = sections.length-1;
+    if (n !== active && links[n]) {
+      if (links[active]) links[active].removeAttribute("aria-current");
+      links[n].setAttribute("aria-current", "location");
+      active = n;
+    }
+  }
+  update();
+  window.addEventListener("scroll", update, {passive:true});
+  window.addEventListener("resize", update);
+})();
+</script>
+</body>
+</html>

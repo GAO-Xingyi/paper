@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-125 -68 250 136" fill="none" color="#245ee8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<title>中心化前后的得分分布</title>
+<defs>
+<g id="dist">
+<path d="M-42 0Q-33 0-30-14C-25-44-19-43-12-23S-4-3 11-3C45-3 46-19 56-19S66 0 78 0Z" fill="currentColor" fill-opacity=".1"/>
+<path d="M-27-2v-20m5 20v-33m5 33v-31m5 31v-20m5 20v-8m53 8v-8m5 8v-14m5 14v-16m5 16v-14m5 14v-8" opacity=".55"/>
+<path d="m0-7 6 7-6 7-6-7z" fill="currentColor"/>
+</g>
+</defs>
+<path d="M-97-10H97M-97 50H97M0-55V59" stroke-dasharray="2 4" opacity=".55"/>
+<use href="#dist" x="-36" y="-10"/><use href="#dist" x="0" y="50"/>
+<path d="M-47 1q0 20 26 20l-6-6m6 6-7 5M29-5q1 16 21 16l-5-5m5 5-6 4"/>
+<circle cx="0" cy="-10" r="3.6"/>
+</svg>
