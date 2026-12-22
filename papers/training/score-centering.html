@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Score Centering · 奖励都一样，策略为何还会漂移？ | Paperlog</title>
+<title>Score Centering · 同样得 1 分，模型为什么会偏向“四”？ | Paperlog</title>
 <meta name="citation_title" content="Score Centering Stabilizes Off-policy Reinforcement Learning">
 <meta name="paper:short" content="Score Centering">
-<meta name="description" content="用两个候选词算清离策略梯度的偏移，再看 SC、RSC 和 SeqSC 如何应对量化、异步训练与序列权重。">
+<meta name="description" content="“4”和“四”都是正确答案。可生成端更常写“四”，训练端就可能跟着偏向这种写法。用 10 条回答，算清 Score Centering 怎样消除这种偏移。">
 <meta name="author" content="Martin Marek, Max Ryabinin">
 <meta name="citation_publication_date" content="2026-09-17">
 <meta name="citation_arxiv_id" content="2609.20807">
@@ -302,6 +302,97 @@ h1{letter-spacing:-.039em;word-spacing:.02em}
 .toc a,.toc a[aria-current]{font-size:13px}
 .art svg text{font-size:18px}
 }
+.example{margin:0;padding:clamp(18px,2.7vw,34px);background:var(--panel);border-radius:20px;border:1px solid var(--line);box-shadow:0 12px 30px #162a5707}
+.expr,.expr>div,.tilehead,.tiles{display:flex;gap:8px;align-items:center}
+.expr,.tilehead{justify-content:space-between}
+.expr{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.expr>span{font:600 clamp(26px,2.5vw,35px)/1.25 Georgia,serif;letter-spacing:.01em}
+.expr em{color:var(--accent)}
+.expr b{font:550 14px system-ui;padding:6px 12px;background:var(--soft);border-radius:6px}
+.expr b:first-child{color:var(--accent);background:var(--wash)}
+.tilehead{font-size:15px;margin:21px 0 10px}
+.tilehead b{font-size:14px;color:var(--accent)}
+.tilehead i{font:italic 20px Georgia;color:var(--sub)}
+.tiles{gap:clamp(3px,.42vw,7px)}
+.tiles span{display:grid;place-items:center;border-radius:6px;height:clamp(37px,4vw,52px);flex:1;min-width:0;background:var(--soft);color:var(--sub);font:500 17px system-ui}
+.tiles .num{background:var(--accent);color:var(--panel);font-weight:650}
+.example figcaption{font-size:13px;margin-top:20px}
+.question{font-size:clamp(20px,2.05vw,27px);text-wrap:balance}
+article p,article li{color:color-mix(in srgb,var(--ink) 68%,var(--sub))}
+article>section>p{max-width:49em}
+article h3{margin-top:1.85em}
+article h4{font-size:18px;margin:0 0 10px}
+article small,article .minor,article .source{color:var(--sub)}
+.scorepair,#pairsummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+.scorepair>div,#pairsummary>div{padding:19px 22px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.scorepair strong{display:block;font:500 22px/1.65 var(--mono);margin:6px 0}
+.scorepair span,#pairsummary span{font-size:14px;color:var(--sub)}
+#pairsummary>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--paper);gap:4px 8px;padding:10px 14px;font-size:14px}
+#pairsummary strong{color:var(--accent)}
+#calc>div{display:grid;align-items:center;grid-template-columns:minmax(10em,32%) 1fr;gap:8px;padding:12px 0;line-height:1.65}
+#calc>div+div{border-top:1px solid var(--line)}
+#calc span{font-size:15px;font-variant-numeric:tabular-nums}
+#calc b{color:var(--accent)}
+.ledger{border-block:1px solid var(--line);margin:20px 0;font-variant-numeric:tabular-nums}
+.ledger>div{display:grid;grid-template-columns:1fr 2.5fr 1fr;align-items:center;gap:14px;padding:15px 12px;background:var(--panel)}
+.ledger>div+div{border-top:1px solid var(--line)}
+.ledger span:first-child{font-weight:600;font-size:15px}
+.ledger span:nth-child(2){text-align:center}
+.ledger b{text-align:right}
+.illustration{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;margin:25px 0}
+.illustration p{font-size:15px;margin:10px 0}
+.illustration .art{width:100%}
+.art figcaption{text-align:left;font-size:13px}
+.chartlabel{font-weight:600}
+.direction{margin-top:0}
+#score .eqn,.twoeq>div,.eqn{overflow-wrap:normal;text-wrap:balance}
+@media(max-width:1050px){
+.illustration{grid-template-columns:1fr}.illustration .art{max-width:480px;justify-self:center}
+.tilehead{font-size:14px}.expr b{padding:4px 8px}.expr>span{font-size:24px}
+.ledger>div{grid-template-columns:1.05fr 2.5fr 1.1fr;gap:6px;font-size:15px}
+}
+@media(max-width:700px){
+.hero{gap:22px;padding-top:26px}.question{font-size:clamp(18px,5.2vw,24px)}
+.example{width:100%;max-width:490px;justify-self:center;border-radius:14px;padding:16px}
+.expr{padding-bottom:12px}.expr b{font-size:13px}.example figcaption{margin-top:14px}
+.tilehead{margin:14px 0 7px}.tilehead b{font-size:13px}
+.tiles span{font-size:15px;height:34px;border-radius:4px}
+#calc>div{grid-template-columns:1fr;gap:3px}
+#calc span{font-size:13px}.scorepair{grid-template-columns:1fr;gap:8px}
+.scorepair>div{padding:13px 16px}.scorepair strong{font-size:18px;margin:3px 0}
+#pairsummary{gap:7px}#pairsummary>div{display:grid;gap:0;padding:8px 10px}#pairsummary span{font-size:13px}
+.ledger>div{grid-template-columns:1fr auto;gap:5px 0;padding:12px}
+.ledger span:nth-child(2){grid-row:2;grid-column:1/-1;text-align:left;font-size:14px;color:var(--sub)}
+.illustration{gap:16px}.eqn{font-size:17px;line-height:1.85;padding-inline:5px}
+.art svg text{font-size:17px}
+}
+@media (max-width:365px){.expr>span{font-size:22px}.expr b{font-size:12px;padding:4px 6px}.tiles span{font-size:14px}.tilehead{font-size:13px}.tilehead b{font-size:12px}.direction{margin:0 50px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bipolar i,.rail i{transition:none}}
+.ledger>div{grid-template-columns:minmax(8em,1fr) 3.3fr minmax(5em, .75fr)}
+.ledger b{white-space:nowrap}
+@media(max-width:760px){
+.ledger>div{grid-template-columns:1fr auto}
+.ledger span:nth-child(2){grid-row:2;grid-column:1/-1;text-align:left;font-size:clamp(12px,3.6vw,15px);color:var(--sub)}
+}
+@media(max-width:550px){
+.lab details .table-scroll{overflow:visible}
+.lab details table,.lab details tbody,.lab details caption{display:block}
+.lab details caption{padding:9px;border-radius:9px 9px 0 0;text-align:left}
+.lab details thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.lab details tbody{display:grid;grid-template-columns:1fr 1fr}
+.lab details tr{display:grid;min-width:0}
+.lab details tr+tr{border-left:1px solid var(--line)}
+.lab details td,.lab details th{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:6px 8px;font-size:12px}
+.lab details td:before{font-size:11px;color:var(--sub)}
+.lab details td:nth-child(2):before{content:"概率"}
+.lab details td:nth-child(3):before{content:"奖励"}
+.lab details td:nth-child(4):before{content:"原始 s"}
+.lab details td:nth-child(5):before{content:"减均值后"}
+.lab details td:nth-child(6):before{content:"比率"}
+}
+@media(max-width:820px){.question{font-size:clamp(16px,4.6vw,22px)}.example figcaption{font-size:12px;text-wrap:balance}}
+@media(min-width:701px) and (max-width:820px){.question{font-size:2.38vw}}
+@media(max-width:365px){.question{font-size:4.65vw}}
 
 </style>
 <noscript><style>button,select,.twocontrol input{display:none}.row a{margin-right:auto} #gap{display:inline;pointer-events:none}#setting,#task,#topk{display:inline;pointer-events:none}</style></noscript>
@@ -315,13 +406,71 @@ h1{letter-spacing:-.039em;word-spacing:.02em}
 <div class="intro">
 <div class="kicker"><i></i> 强化学习　/　论文精读</div>
 <h1>Score <span>Centering</span></h1>
-<div class="question">奖励都一样，策略为何还会漂移？</div>
-<p class="lede">用两个候选词算清离策略梯度的偏移，再看 SC、RSC 和 SeqSC 如何应对量化、异步训练与序列权重。</p>
+<div class="question">同样得 1 分，模型为什么会偏向“四”？</div>
+<p class="lede">“4”和“四”都是正确答案。可生成端更常写“四”，训练端就可能跟着偏向这种写法。我们用 10 条回答，算一算怎么消除这种偏移。</p>
 <div class="byline"><span>Martin Marek, Max Ryabinin</span><time>2026-09-17</time><a href="https://arxiv.org/abs/2609.20807">论文主页 ↗</a><a href="https://arxiv.org/pdf/2609.20807">原文 PDF ↗</a></div>
-<div class="actions"><a class="try" href="#lab">动手算一步 <b>↓</b></a><a href="#evidence">查看实验对照 ↘</a></div>
+<div class="actions"><a class="try" href="#lab">试试改奖励 <b>↓</b></a><a href="#evidence">看论文实验 ↘</a></div>
 </div>
-<figure class="art">
-<svg viewBox="0 0 500 342" role="img" aria-label="假设两个词奖励相同，采样器选择 A 的概率为 0.2，训练器为 0.6。平移前得分期望为负 0.4，平移后为零。">
+
+<figure class="example" aria-label="训练模型给数字 4 的概率是 60%，生成器实际选择数字 4 的概率是 20%。两种写法得到相同奖励。">
+<div class="expr"><span>2 + 2 = <em>?</em></span><div><b>A　4</b><b>B　四</b></div></div>
+<div class="tilehead"><span>训练时计算的概率 <i>p</i></span><b>60% 选 A</b></div><div class="tiles" aria-hidden="true"><span class="num">4</span><span class="num">4</span><span class="num">4</span><span class="num">4</span><span class="num">4</span><span class="num">4</span><span>四</span><span>四</span><span>四</span><span>四</span></div>
+<div class="tilehead"><span>生成时使用的概率 <i>q</i></span><b>20% 选 A</b></div><div class="tiles" aria-hidden="true"><span class="num">4</span><span class="num">4</span><span>四</span><span>四</span><span>四</span><span>四</span><span>四</span><span>四</span><span>四</span><span>四</span></div>
+<figcaption>每格代表 10% 的概率，两种写法都得 1 分。</figcaption>
+</figure>
+  </div>
+  <noscript><p class="note">此处显示默认算例和实验结果。启用 JavaScript 可切换参数与任务。</p></noscript>
+  <div class="layout">
+    <nav class="toc" aria-label="章节目录"></nav>
+    <article>
+<section id="why" data-nav="两种概率">
+<h2>同一道题，为什么会有两套概率？</h2>
+<p>假设我们想训练一个会做加法的模型。给它看“2 + 2 =”，让它在 <strong>A「4」</strong>和 <strong>B「四」</strong>中选一个。评分程序只检查数值，所以两种写法都得 1 分。无论模型怎样分配这两个选项的概率，平均奖励永远是 1。单凭这份奖励，模型没有理由更喜欢其中一种写法。</p>
+<p>现在把生成和训练分给两台机器。负责生成的机器每次按概率抽一个答案，负责训练的机器拿到答案后，会重新算一遍自己选中它的概率。麻烦就出在这里。<strong>生成答案时用的概率，和训练时重新算出的概率，可能不同。</strong></p>
+<figure class="panel loop">
+<div class="flow">
+<div><small>01　生成</small><b>按 q 抽样</b><span>20% 选“4”，80% 选“四”</span></div>
+<div><small>02　评分</small><b>检查数值</b><span>两种写法都给 1 分</span></div>
+<div><small>03　训练</small><b>用 p 计算梯度</b><span>“4”占 60%，“四”占 40%</span></div>
+</div>
+<div class="backflow"><span>训练端更新参数，再同步给生成端</span></div>
+<figcaption>图中概率是为了方便手算而设定的。模型生成文本时，每一步都会选一个文本单位，称为 token。这里假设两种答案都只需选一次。</figcaption>
+</figure>
+<p>训练端认为，每生成 10 次，平均会看到 6 次“4”、4 次“四”。生成端实际送来的数据里，平均却只有 2 次“4”、8 次“四”。如果每次答对都鼓励模型多选刚才的答案，“四”就会得到更多次鼓励。不过，每次鼓励的力度也有差别。要知道模型最终会偏向哪一边，还得把两种答案对训练的影响加起来。</p>
+<p class="note"><strong>Score Centering（SC）的思路</strong>是先问一句，如果暂时把每个答案的奖励都设成 1 分，模型平均会往哪边更新？算出这个方向后，先从每条回答的更新方向里减掉它，再乘上这条回答的奖励。</p>
+<h3>同一份模型参数，也可能算出不同的概率</h3>
+<p>生成端为了更快地回答问题，可能把权重或注意力缓存里的数字存成更低的精度。训练端用更高的精度重算，结果就可能略有不同。对于混合专家模型（MoE），微小的差异还可能让同一个 token 被分给不同的专家。这是训练与推理不一致（TIM）的一种来源。</p>
+<p>另一种常见情况是异步训练。生成端还在用旧参数写回答，训练端已经更新了好几步。等回答送到时，两个模型可能已经有了不同的偏好。用一个策略生成的数据来更新另一个策略，就属于<strong>离策略学习</strong>。这里说的策略，就是模型在给定上下文后，给下一个 token 分配概率的规则。下文用 <i>q</i> 表示生成数据的策略，用 <i>p</i> 表示我们想要改进的训练策略。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=2">原论文 §2–3</a></p>
+</section>
+<section id="score" data-nav="手算一次 SC">
+<h2>从 10 个答案算出一次更新</h2>
+<p>模型先给每个候选答案算一个原始分值，再用 softmax 把这些分值转换成概率。我们把 A 的原始分值记作 <i>z</i><sub>A</sub>，也叫 logit。先把 B 的分值固定住。往上调 <i>z</i><sub>A</sub>，模型就更容易选 A。往下调，模型就更容易选 B。接下来只看一个问题，<strong>这一批答案会让训练端把 <i>z</i><sub>A</sub> 往哪边调？</strong></p>
+<h3>先算一条回答对训练的影响</h3>
+<p>策略梯度算法根据回答的奖励来调整模型。一次更新有多大，取决于两个量。沿 <i>z</i><sub>A</sub> 的更新信号等于 <strong>R × s</strong>。奖励 R 由评分程序给出，衡量答案好不好。另一个量 s 来自模型，叫作 score 在这一维的分量。它衡量的是调高一点 <i>z</i><sub>A</sub> 时，刚才选中的答案的对数概率会怎样变化。</p>
+<div class="eqn">s = ∂ log p(Y) / ∂z<sub>A</sub> = 1{Y = A} − p(A)</div>
+<p><i>Y</i> 代表实际抽到的答案。式子中的 1{Y = A} 是个开关，抽到 A 就取 1，抽到 B 就取 0。减去训练端给 A 的概率 0.6，就得到两种结果。</p>
+<div class="scorepair">
+<div><b>抽到 A「4」</b><strong class="blue">1 − 0.6 = +0.4</strong><span>调高 A 的分值，会让这次的答案更容易出现。</span></div>
+<div><b>抽到 B「四」</b><strong class="hot">0 − 0.6 = −0.6</strong><span>要让 B 更容易出现，就得调低 A 的分值。</span></div>
+</div>
+<details><summary>为什么恰好是 1 − p(A) 和 −p(A)？</summary>
+<p>softmax 先把两个分值变成正数，再除以共同的分母。记 Z = exp(z<sub>A</sub>) + exp(z<sub>B</sub>)，那么 p(A) = exp(z<sub>A</sub>)/Z，p(B) = exp(z<sub>B</sub>)/Z。</p>
+<p>取对数后，log p(A) = z<sub>A</sub> − log Z，log p(B) = z<sub>B</sub> − log Z。两式对 z<sub>A</sub> 求导，第一项分别给出 1 和 0。共同的 log Z 求导得到 exp(z<sub>A</sub>)/Z，正好是 p(A)。所以两个导数分别为 1 − p(A) 和 −p(A)。</p>
+<p>这也解释了为什么两次鼓励的力度不同。训练端已经倾向于选 A，进一步提高 A 的对数概率，梯度只有 +0.4。要提高较少出现的 B 的对数概率，梯度的绝对值会大一些。</p>
+</details>
+<h3>再把 10 条回答放在一起</h3>
+<p>先假设这 10 条回答恰好按各自的概率出现。每条奖励都是 1，所以乘上奖励以后，刚才算出的两个数保持不变。我们把 10 个数相加，再除以 10。</p>
+<div class="ledger">
+<div><span>如果按 p 生成</span><span>［6 × (+0.4) ＋ 4 × (−0.6)］÷ 10</span><b>= 0</b></div>
+<div><span>实际按 q 生成</span><span>［2 × (+0.4) ＋ 8 × (−0.6)］÷ 10</span><b class="hot">= −0.4</b></div>
+</div>
+<p>第一行的正负贡献刚好抵消。第二行中，A 只贡献了 +0.8，B 却贡献了 −4.8。合起来是 −4，平均每条就是 <strong>−0.4</strong>。沿这个方向更新，模型以后会更少选 A。两个答案同样正确，模型却学到了生成端对写法的偏好。</p>
+<p>一次抽样当然可能碰巧多出几个 B。这里的问题在于，即使把样本量增加到一百万，平均值也会接近 −0.4。论文把这种由平均奖励和采样分布差异共同引起的系统性偏移称为<strong>漂移（drift）</strong>。</p>
+<h3>Score Centering 减去的是什么？</h3>
+<p>在这个前缀下，按实际采样概率 <i>q</i> 算一次 score 的加权平均，就得到 <strong>0.2 × 0.4 + 0.8 × (−0.6) = −0.4</strong>。Score Centering（SC）把它从每个候选答案的 score 中减掉，然后再乘该回答的奖励。这一步保留了 A 和 B 之间的差别。</p>
+<div class="illustration">
+<figure class="art translate">
+<svg viewBox="0 0 500 342" role="img" aria-label="假设两个词奖励相同，采样器选择 A 的概率为 0.2，训练器为 0.6。平移前 score 均值为负 0.4，平移后为零。">
 <defs>
 <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="var(--sub)" opacity=".25"/></pattern>
 <linearGradient id="veil" x2="0.85" y2="0.45"><stop stop-color="var(--wash)" stop-opacity=".18"/><stop offset="1" stop-color="var(--wash)" stop-opacity=".88"/></linearGradient>
@@ -334,7 +483,7 @@ h1{letter-spacing:-.039em;word-spacing:.02em}
 <use href="#axis" x="0" y="102"/><use href="#axis" x="0" y="261"/>
 <path d="M235 43V306" stroke="var(--sub)" stroke-dasharray="4 5" opacity=".75"/>
 <path d="M135 102H235" stroke="var(--hot)" stroke-width="4"/>
-<g fill="var(--ink)" font-weight="620" font-size="17"><text x="25" y="33">原始得分</text><text x="25" y="205">中心化后</text></g>
+<g fill="var(--ink)" font-weight="620" font-size="17"><text x="25" y="33">原始 score</text><text x="25" y="205">中心化后</text></g>
 <use href="#cloud" x="85" y="102"/><use href="#cloud" x="185" y="261"/>
 <g fill="var(--sub)" text-anchor="middle" font-family="var(--mono)" font-size="15"><text x="85" y="64">−0.60</text><text x="335" y="74">+0.40</text><text x="235" y="88">0</text><text x="185" y="307">−0.20</text><text x="435" y="299">+0.80</text></g>
 <g fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#pointer)"><path d="M85 137C85 175 185 177 185 226"/><path d="M335 123C335 173 435 186 435 239"/></g>
@@ -342,86 +491,150 @@ h1{letter-spacing:-.039em;word-spacing:.02em}
 <g font-weight="650" font-size="17"><text x="128" y="139" fill="var(--hot)">均值 −0.40</text><text x="255" y="242" fill="var(--accent)">均值 0</text></g>
 <g transform="translate(235 178)"><rect x="-65" y="-17" width="130" height="34" rx="17" fill="var(--accent)"/><text y="6" font-size="16" font-weight="620" fill="var(--panel)" text-anchor="middle">整体 +0.40</text></g>
 </svg>
-<figcaption>圆面积对应采样概率。A 占 20%，B 占 80%，平移后均值归零。</figcaption>
+<figcaption>横轴是 score 在 A 的 logit 方向上的分量。圆的面积表示采样概率，菱形标出加权平均值。</figcaption>
 </figure>
-  </div>
-  <noscript><p class="note">此处显示默认算例和实验结果。启用 JavaScript 可切换参数与任务。</p></noscript>
-  <div class="layout">
-    <nav class="toc" aria-label="章节目录"></nav>
-    <article>
-<section id="why" data-nav="漂移的来源">
-<h2>每个答案都得一分，模型还在学什么？</h2>
-<p>假设模型可以用 A 或 B 续写，评判器无论看到哪个都给 +1。理想情况下，多采几次取平均，策略不该偏向任何一边。现在让训练器认为 A 的概率是 60%，而负责生成的采样器实际只有 20% 的机会选 A。每采 100 次，平均就比训练器预期少见 40 次 A。</p>
-<p>普通策略梯度会提高被奖励的词的概率。B 出现得过多，训练器就会追着采样器提高 B 的概率。这个方向来自两个分布的差异，奖励本身没有提供任何偏好。<strong>Score Centering（SC）要消除的就是这种有方向的偏移。</strong></p>
-<figure class="panel loop">
-<div class="flow">
-<div><small>01　推理引擎</small><b>采样分布 q</b><span>生成回答，记录概率</span></div>
-<div><small>02　环境</small><b>评估回答</b><span>返回奖励或优势</span></div>
-<div><small>03　训练引擎</small><b>训练分布 p</b><span>重算概率，更新参数</span></div>
+
+<div><h4>两个数都向右移 0.4</h4>
+<p>A 的新值是 <b>0.4 − (−0.4) = 0.8</b>。<br>B 的新值是 <b>−0.6 − (−0.4) = −0.2</b>。</p>
+<p>仍然是 2 个 A、8 个 B。这 2 个 A 一共贡献 +1.6，8 个 B 一共贡献 −1.6。现在它们刚好抵消。</p>
+<p><b>平均更新为零，单条回答仍有梯度。</b>如果这一批碰巧抽到 3 个 A、7 个 B，平均值就是 +0.1。重复采样后，这种随机波动才会逐渐抵消。</p></div>
 </div>
-<div class="backflow"><span>同步新参数，采样器再次生成</span></div>
-<figcaption>如果量化每轮都引入同向误差，同步可能把刚学到的偏差带入下一轮。若采样器一直固定，就没有同样的反馈过程。</figcaption>
-</figure>
-<p>两个引擎即使读入同一份参数，也会因量化、浮点归约次序或 MoE 路由差异而产生不同概率。异步时，回答还可能来自旧检查点。两类情况都让训练器拿着别的分布采出的样本更新，通常称为训练与推理不一致（TIM）。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=2">原论文 §2–3</a></p>
-<p>这里的 <strong>score</strong> 指某个词的<strong>对数概率对模型参数的梯度</strong>，它是一个向量。奖励由评判器给出，是标量。为了看清方向，先只看梯度沿 A 的 logit（softmax 前分数）这一维的分量。</p>
+<p class="note"><strong>最容易漏掉的是“按谁的概率求平均”。</strong>把 +0.4 和 −0.6 直接相加再除以 2，会得到 −0.1。这相当于假定两个答案各出现一半。真正生成数据的是 q，所以这里必须按 20% 和 80% 加权。<a href="https://arxiv.org/pdf/2609.20807#page=5">原论文式 (3)–(5)</a></p>
 </section>
-<section id="lab" data-nav="双词实验">
-<h2>把奖励一起抬高，更新竟能反向</h2>
-<p>沿用上面的两个词，固定训练器 <i>p</i>(A) = 0.60。共同奖励为 c，B 得 c 分，A 在此基础上加上你选的分差。采到 A 时得分为 1 − 0.60 = +0.40，采到 B 时为 −0.60。下图穷举两种结果，显示<strong>梯度上升的期望方向</strong>。正号表示提高 A 的 logit，负号表示降低它。</p>
+<section id="lab" data-nav="改一改奖励">
+<h2>如果只给“4”多加 1 分，模型还能学到吗？</h2>
+<p>现在给评分程序加一条规则，答对得 1 分，按要求写成阿拉伯数字再得 1 分。于是 A 得 2 分，B 得 1 分。直觉上，训练应该让 A 更容易出现。再用刚才的 2 个 A 和 8 个 B 算一遍。</p>
+<div class="ledger">
+<div><span>普通更新</span><span>［2 × 2 × 0.4 ＋ 8 × 1 × (−0.6)］÷ 10</span><b class="hot">= −0.32</b></div>
+<div><span>用 SC 更新</span><span>［2 × 2 × 0.8 ＋ 8 × 1 × (−0.2)］÷ 10</span><b class="blue">= +0.16</b></div>
+</div>
+<p>看第二行。两种答案都能拿到的那 1 分，贡献已经抵消。只有 A 额外获得的 1 分起作用。平均每 10 次有 2 次选到 A，每次额外贡献 0.8，所以还剩 <strong>2 × 0.8 ÷ 10 = +0.16</strong>。SC 仍然鼓励模型选择奖励更高的答案。</p>
+<p><strong>试一试。</strong>先选“偏好 A”，然后把“基础奖励”从 1 拖到 0。这相当于把 2 分和 1 分改成 1 分和 0 分。分差没变，看看哪条横线穿过了零点。</p>
 <div class="panel lab">
-<div class="toolbar"><b>双词实验</b><small>教学算例 · 单步、同一前缀</small></div>
+<div class="toolbar"><b>同一批答案，五种更新方法</b><small>单步教学算例 · 固定 p(A) = 60%</small></div>
 <div class="switch" id="preset" role="group" aria-label="算例预设"><button>奖励相同</button><button>偏好 A</button><button>分布一致</button><button>稀有词 A</button></div>
 <div class="twocontrol">
-<label>采样器 q(A) <output id="qtext" for="q">20%</output><input id="q" type="range" min="2" max="98" value="20" step="1"></label>
-<label>共同奖励 c <output id="ctext" for="c">+1</output><input id="c" type="range" min="-1" max="2" value="1" step=".1"></label>
+<label>生成端选 A 的概率 q(A) <output id="qtext" for="q">20%</output><input id="q" type="range" min="2" max="98" value="20" step="1"></label>
+<label>基础奖励 c <output id="ctext" for="c">+1</output><input id="c" type="range" min="-1" max="2" value="1" step=".1"></label>
 </div>
-<div class="oneline"><label for="gap">A 比 B 多得多少分</label><select id="gap"><option value="0">0 分</option><option value="1">1 分</option><option value="-1">−1 分</option></select></div>
-<div class="table-scroll close" tabindex="0"><table><caption>每个候选词对 A 的 logit 的影响</caption><thead><tr><th>词</th><th>采样 q</th><th>奖励 R</th><th>得分 s</th><th>中心化 s − s̄</th><th>比率 p/q</th></tr></thead><tbody id="tokens"><tr><th scope="row">A</th><td>0.2</td><td>+1</td><td>+0.4</td><td>+0.8</td><td>3</td></tr><tr><th scope="row">B</th><td>0.8</td><td>+1</td><td>−0.6</td><td>−0.2</td><td>0.5</td></tr></tbody></table></div>
-<div class="direction"><span>← 降低 A</span><span>提高 A →</span></div>
+<div class="oneline"><label for="gap">A 在基础奖励上再加</label><select id="gap"><option value="0">0 分</option><option value="1">1 分</option><option value="-1">−1 分</option></select></div>
+<div id="pairsummary"><div><b>A「4」</b><span>出现概率 20%</span><strong>奖励 +1</strong></div><div><b>B「四」</b><span>出现概率 80%</span><strong>奖励 +1</strong></div></div>
+<p class="chartlabel">对 A 的 logit 的平均更新方向与大小</p>
+<div class="direction"><span>← 少选 A</span><span>多选 A →</span></div>
 <div id="methods"><div class="method"><b>PG</b><div class="bipolar"><i class="minus" style="width:40%;left:10%"></i></div><strong>−0.4</strong></div><div class="method"><b>SC</b><div class="bipolar"><i class="plus" style="width:0%;left:50%"></i></div><strong>0</strong></div><div class="method"><b>完整 IS</b><div class="bipolar"><i class="plus" style="width:0%;left:50%"></i></div><strong>0</strong></div><div class="method"><b>TIS</b><div class="bipolar"><i class="minus" style="width:7.9999999999999964%;left:42%"></i></div><strong>−0.08</strong></div><div class="method"><b>TIS + SC</b><div class="bipolar"><i class="minus" style="width:2.7755575615628914e-15%;left:50%"></i></div><strong>0</strong></div><div class="ticks"><span>−0.5</span><span>0</span><span>+0.5</span></div></div>
-<div id="labresult" class="result" aria-live="polite">普通更新 −0.4，其中漂移 −0.4。SC 保留的信号为 0。 两个词奖励相同，SC 和未截断 IS 的期望更新均为 0。</div>
-<details open><summary>展开两条计算路径</summary><div id="calc"><p>平均得分 s̄ = 0.2 × (0.4) + 0.8 × (−0.6) = <b>−0.4</b></p><p>PG = 0.2 × (0.4) + 0.8 × (−0.6) = <b>−0.4</b></p><p>SC = 0.2 × (0.8) + 0.8 × (−0.2) = <b>0</b></p><small>括号内分别为各词的得分或奖励乘得分。条形刻度 ±0.5。</small></div></details>
+<div id="labresult" class="result" aria-live="polite">PG 的平均更新为 −0.4，去掉其中的漂移（−0.4），SC 得到 0。 两个答案同分，SC 的正负贡献刚好抵消。</div>
+<p class="minor">先看前两行。PG 是普通策略梯度，SC 在乘奖励前先从 score 中减去均值。后三行使用了重要性采样（IS），其中 TIS 把权重限制在 2 以内。<a href="#weights">这三行怎么算？</a></p>
+<details open><summary>把当前数字代入公式</summary>
+<div class="table-scroll close" tabindex="0"><table><caption>两个答案各自的计算结果</caption><thead><tr><th>答案</th><th>概率 q</th><th>奖励 R</th><th>原始 s</th><th>减去均值后</th><th>比率 p/q</th></tr></thead><tbody id="tokens"><tr><th scope="row">A「4」</th><td>0.2</td><td>+1</td><td>+0.4</td><td>+0.8</td><td>3</td></tr><tr><th scope="row">B「四」</th><td>0.8</td><td>+1</td><td>−0.6</td><td>−0.2</td><td>0.5</td></tr></tbody></table></div>
+<div id="calc"><div><small>先算 score 的均值</small><span>0.2 × 0.4 + 0.8 × (−0.6) = <b>−0.4</b></span></div><div><small>PG 用原始 score 乘奖励</small><span>0.2 × 1 × 0.4 + 0.8 × 1 × (−0.6) = <b>−0.4</b></span></div><div><small>SC 用减过均值的 score 乘奖励</small><span>0.2 × 1 × 0.8 + 0.8 × 1 × (−0.2) = <b>0</b></span></div><div><small>用分差复核 SC</small><span>0.2 × 0.8 × 0 = <b>0</b></span></div></div></details>
 </div>
-<p>试试“偏好 A”，再把共同奖励从 1 滑到 0。两词的奖励差一直是 1，未经校正的梯度却变了方向。SC 两次都给出 +0.16。同样的奖励差在训练分布下给出 +0.24。<strong>消除漂移与恢复目标分布的梯度，是两个不同的问题。</strong></p>
-<p class="minor">图中 PG 为未经校正的策略梯度，IS 为完整重要性采样，TIS 把每个词的比率截到 2。条形共用以 0 为中心的对称刻度，刻度随算例调整。数值按概率精确求和后显示至多四位小数，未做随机抽样。</p>
+<p>在“偏好 A”的设置下，基础奖励从 1 变为 0，PG 从 −0.32 变成了 +0.08，SC 两次都是 +0.16。<strong>给所有答案加上相同的分数，不应改变它们的优劣。</strong>这是检查实现是否正确的一种简单办法。</p>
+<p>再选“分布一致”。此时生成端也有 60% 的机会选到 A，五种算法都得到 +0.24。可见，SC 虽然能去掉共同奖励造成的偏移，剩下的更新仍然取决于生成端有多常选到 A。下面就来推导 +0.16 和 +0.24 为什么不同。</p>
+<p class="minor">图中按概率精确求和，显示至多四位小数。数值表示沿 A 的 logit 方向、尚未乘学习率的期望梯度。+0.16 并不意味着 A 的概率会上升 16 个百分点。横轴的正负范围会随数值调整。</p>
 </section>
-<section id="proof" data-nav="梯度推导">
-<h2>从期望更新里分离出漂移</h2>
-<p>固定前缀 <i>h</i>，令 <i>p</i> = π<sub>θ</sub>(· | h) 为训练器的下一词分布，<i>q</i> 为实际采样分布。二者都是长度 <i>V</i> 的概率向量。参数 θ 有 <i>d</i> 维，词 <i>v</i> 的得分 <i>s</i><sub>v</sub> = ∇<sub>θ</sub> log <i>p</i><sub>v</sub> 也有 <i>d</i> 维。下式中 <i>Y</i> 是这一位置采到的词，<i>R</i> 可以是整条回答的回报或已停止求导的优势。期望包含当前词以及后续生成的随机性。</p>
-<h3>第一步　哪一项应该为零？</h3>
+<section id="proof" data-nav="推导与边界">
+<h2>从两个答案推广到整段回答</h2>
+<p>一段回答有很多个位置。假设模型已经写下“先把两个数相加，结果是”，接下来要选一个 token。把题目和已经写出的内容合在一起，叫作当前位置的<strong>前缀 h</strong>。换一个前缀，模型给各个候选词的概率就会变，SC 也要重新算一次均值。</p>
+<p>为了简化符号，下面的期望都以同一个前缀为条件。词表里有 V 个候选，训练端的概率为 p<sub>v</sub>，生成端的概率为 q<sub>v</sub>。模型的全部可训练参数组成向量 θ。对候选词 v，定义</p>
+<div class="eqn">s<sub>v</sub> = ∇<sub>θ</sub> log p<sub>θ</sub>(v | h)</div>
+<p>这就是论文中的 <strong>score 函数</strong>。模型有多少个参数，s<sub>v</sub> 就有多少个分量。刚才为了看清正负方向，我们只对输出层的一个 logit 求导。真实训练还要把所有 logit 上的梯度通过网络反向传播到 θ。</p>
+<h3>为什么原来的算法可以直接乘奖励？</h3>
+<p>先看只有一步的任务。假设选 v 的奖励 R<sub>v</sub> 是固定的，我们希望调节参数，让平均奖励 J = ∑<sub>v</sub> p<sub>v</sub>R<sub>v</sub> 尽量大。对它求导，再用 ∇p<sub>v</sub> = p<sub>v</sub>∇ log p<sub>v</sub>，就得到</p>
+<div class="eqn">∇J = ∑<sub>v</sub> R<sub>v</sub> ∇p<sub>v</sub> = ∑<sub>v</sub> p<sub>v</sub> R<sub>v</sub> s<sub>v</sub> = E<sub>p</sub>[R s<sub>Y</sub>]</div>
+<p>最后一项给了我们一个省事的办法。只要按 p 抽样，把每次的奖励乘以选中词的 score，再取平均，就能估计这个梯度。现在回头看上面的加法题，<strong>改由 q 抽样后，每个答案在平均值里所占的比重就变了。</strong></p>
+<h3>为什么换一个分布，连相同的奖励都会产生影响？</h3>
+<p>按 p 求 score 的均值，所有项会凑成“概率总和的导数”。概率之和恒等于 1，它的导数永远是 0。</p>
 <div class="eqn">E<sub>p</sub>[s<sub>Y</sub>] = ∑<sub>v</sub> p<sub>v</sub> ∇ log p<sub>v</sub> = ∇ ∑<sub>v</sub> p<sub>v</sub> = 0</div>
-<p>这个等式用到了同一个 <i>p</i>。换成从 <i>q</i> 抽样后，均值变成 <i>s̄</i> = ∑<sub>v</sub> q<sub>v</sub>s<sub>v</sub>，一般不再为零。对整个词表的 logits 求导更直观，得分是 <i>e</i><sub>Y</sub> − p，均值是 q − p。<i>e</i><sub>Y</sub> 是只在被选位置为 1 的向量。回到参数空间，还要通过 logits 对参数的雅可比矩阵做反向传播。</p>
-<h3>第二步　奖励与得分的乘积里有什么？</h3>
-<div class="decompose"><div>E<sub>q</sub>[R s<sub>Y</sub>]</div><span>=</span><div class="hot">E<sub>q</sub>[R] s̄<small>漂移 · 只看平均奖励</small></div><span>+</span><div class="blue">Cov<sub>q</sub>(R, s<sub>Y</sub>)<small>信号 · 选词与回报的关联</small></div></div>
-<p>当平均奖励为正，漂移把训练器往采样器拉。当平均奖励为负，方向相反。给所有奖励再加一个常数 <i>c</i>，未校正的期望更新就多出 <i>c s̄</i>。相关性明明没变，更新却变了。</p>
-<h3>第三步　每个前缀减去自己的均值</h3>
-<div class="eqn">s̃<sub>Y</sub> = s<sub>Y</sub> − s̄　→　E<sub>q</sub>[R s̃<sub>Y</sub>] = Cov<sub>q</sub>(R, s<sub>Y</sub>)</div>
-<p>对 logits 而言，<strong>(e<sub>Y</sub> − p) − (q − p) = e<sub>Y</sub> − q</strong>。精确中心化后，常数奖励下的期望贡献归零，单次采样仍可能产生更新。若 p = q，校正项本来就是零。上述关系针对单个前缀的条件期望，不能消除前缀和后续轨迹由 q 生成的差异。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=5">原论文式 (3)–(5)</a></p>
-<details><summary>GRPO 已经减过组内平均奖励，为什么还有漂移？</summary><p>同一道题的两条回答优势分别为 +1 和 −1，组均值为 0。若某个中间前缀只出现在成功回答中，走到那里以后，条件平均优势仍可能接近 +1。组内减均值作用于整题的奖励，SC 作用于每个前缀的得分。若能准确知道每个前缀的条件期望奖励，减去这个理想基线也能在期望上消掉同一项，但 SC 无需另外训练价值模型。</p></details>
-<details open><summary>重要性采样改权重，SC 改中心，怎样组合？</summary>
-<p>当 p 的支持集被 q 覆盖，完整轨迹比率 p(y)/q(y) 能把轨迹期望换回 p。比率可能在罕见样本上非常大。实际常用单词级权重 w<sub>v</sub> = f(p<sub>v</sub>/q<sub>v</sub>)，例如 TIS 取 min(r, 2)，MIS 丢弃区间外的词。单词比率只校正给定前缀的动作分布，截断还可能留下非零均值。</p>
+<p>改用 q 求均值时，外面的 q<sub>v</sub> 和对数里的 p<sub>v</sub> 无法抵消。把这个新均值记作 <strong>s̄ = ∑<sub>v</sub> q<sub>v</sub>s<sub>v</sub></strong>。再记平均奖励为 R̄ = E<sub>q</sub>[R]。把每个 score 拆成“均值”和“偏离均值的部分”，就能把普通更新拆成两项。</p>
+<div class="decompose"><div>E<sub>q</sub>[R s<sub>Y</sub>]</div><span>=</span><div class="hot">R̄ s̄<small>漂移</small></div><span>+</span><div class="blue">E<sub>q</sub>[R (s<sub>Y</sub> − s̄)]<small>SC 保留的部分</small></div></div>
+<p>第一项只需要知道平均奖励。奖励均值为正时，它倾向于让训练端模仿生成端，均值为负时方向反过来。第二项关心的是哪些选择往往伴随更高的回报。因为 s<sub>Y</sub> − s̄ 平均为 0，第二项里的 R 还可以换成 R − R̄，结果不变。这一项就是奖励与 score 的<strong>协方差</strong>。</p>
+<p>用刚才的 2 分和 1 分检查一下。平均奖励是 0.2 × 2 + 0.8 × 1 = 1.2，平均 score 是 −0.4。普通更新 −0.32 里包含了 <strong class="hot">1.2 × (−0.4) = −0.48</strong> 的漂移。减去它，就得到 <strong class="blue">−0.32 − (−0.48) = +0.16</strong>。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=5">原论文 §3–4</a></p>
+<h3>为什么 SC 得到 +0.16，按 p 生成却是 +0.24？</h3>
+<p>用 a 表示生成端选 A 的概率。减掉均值后，抽到 A 的 score 分量是 1 − a，抽到 B 时是 −a。把两种情况按概率相加，分差自然就出现了。</p>
+<div class="eqn twoeq"><div>g<sub>SC</sub> = a R<sub>A</sub>(1 − a) + (1 − a) R<sub>B</sub>(−a)</div><div>= a(1 − a)(R<sub>A</sub> − R<sub>B</sub>)</div></div>
+<p>当分差为 1，按 q 抽样得到 0.2 × 0.8 = 0.16。按 p 抽样得到 0.6 × 0.4 = 0.24。再想一个极端情况，假如生成端永远只给出 B，我们就看不到任何一个拿到额外奖励的 A。此时 a = 0，SC 也只能给出 0。</p>
+<p class="note"><strong>SC 保证的是同一前缀下，常数奖励不会带来系统性更新。</strong>在长回答中，q 还决定了模型能走到哪些前缀，以及选完一个词之后能否继续答对。SC 无法把这些经历都改成按 p 生成的经历。</p>
+<p>在真实的长回答中，奖励常常要等到整段生成结束才能算出来。训练时可以把这个回报分配给沿途的生成位置，也可以先减去一个基准，得到衡量这条回答相对表现的<strong>优势</strong>。上面的 R 可以代表其中任意一种，求梯度时把它当作给定的数。每个位置都用自己的前缀计算 score 和均值，再把各位置的贡献合起来。</p>
+<details><summary>GRPO 已经减了组内平均奖励，为什么还需要 SC？</summary>
+<p>假设同一道题生成了四条回答，两条答对、两条答错。做完组内归一化，四条回答的优势分别是 +1、+1、−1、−1。这里的优势表示一条回答比组内平均表现好多少。对整道题求平均，优势确实等于 0。</p>
+<p>现在只看写到“通分以后得到”的回答。如果只有两条答对的回答到过这个前缀，那么这里的平均优势就是 +1。即使接下来的两个写法对正确率毫无影响，只要 p 和 q 不同，普通更新仍可能偏向其中一种写法。</p>
+<p>GRPO 比较的是同一道题下多条回答的奖励。SC 减去的是同一前缀下各个候选词的平均 score。两者可以同时使用。加法题里之所以直接用 +1，是为了单独观察这一项。如果先把一组完全相同的奖励都减成 0，自然就看不到它了。</p>
+</details>
+<details><summary>对整个词表求导时，代码里应当看到什么？</summary>
+<p>把所有 logits 写成长度 V 的向量 z，令 e<sub>Y</sub> 只在抽中词的位置为 1，其他位置为 0。普通的 ∇<sub>z</sub> log p(Y) 是 e<sub>Y</sub> − p。按 q 求均值就得到 q − p。因此，中心化后是 (e<sub>Y</sub> − p) − (q − p) = <b>e<sub>Y</sub> − q</b>。</p>
+<p>这里 p 消掉了，梯度仍然会传给训练模型。对参数 θ 求导还需要乘上训练模型输出对参数的雅可比矩阵的转置。如果在代码里把 log p 直接换成保存下来的 log q，训练就失去了这条求导路径，梯度也传不回当前模型。</p>
+</details>
+</section>
+<section id="weights" data-nav="IS 与截断">
+<h2>既然概率不对，直接给少见的答案加权呢？</h2>
+<p>回到开头的 10 条回答。训练端本来希望看到 6 个 A 和 4 个 B，手里却只有 2 个 A 和 8 个 B。一个自然的办法是让每个 A 按 3 个算，让每个 B 按半个算。这样一来，2 × 3 = 6，8 × 0.5 = 4，刚好回到训练端期望的比例。</p>
+<p>这就是<strong>重要性采样（IS）</strong>。每条样本的权重是训练概率和生成概率的比值 w = p/q。下面固定 A 得 2 分，B 得 1 分，看看能否还原前面算出的 +0.24。</p>
+<div class="table-scroll" tabindex="0"><table>
+<caption>按 q 生成，再把每个答案的贡献乘以 p/q</caption>
+<thead><tr><th>答案</th><th>出现概率</th><th>权重</th><th>概率 × 权重 × 奖励 × score</th></tr></thead>
+<tbody><tr><th scope="row">A「4」</th><td>0.2</td><td>0.6 / 0.2 = 3</td><td>0.2 × 3 × 2 × 0.4 = +0.48</td></tr>
+<tr><th scope="row">B「四」</th><td>0.8</td><td>0.4 / 0.8 = 0.5</td><td>0.8 × 0.5 × 1 × (−0.6) = −0.24</td></tr></tbody></table></div>
+<p>相加正好是 +0.24。这个等式有个前提，p 会选的答案，q 也得有机会选到。若 q(A) 只有 2%，一个 A 就得按 30 个算。有些批次恰好没有 A，有些批次偶尔抽中几个 A，算出的更新会相差很大。</p>
+<h3>权重封顶后，漂移又回来了</h3>
+<p>截断重要性采样（TIS）会给权重设上限。假设上限是 2，原来 A 的权重 3 就变成了 2，B 的权重仍是 0.5。现在每 10 条回答里，A 相当于 4 条，B 也相当于 4 条。训练端原来预期的比例是 6 比 4，两者已经不同。</p>
+<p>再做一次同分检查。把两个奖励都设为 1，按新权重计算的平均 score 为 <strong>0.2 × 2 × 0.4 + 0.8 × 0.5 × (−0.6) = −0.08</strong>。这就解释了为什么<a href="#lab">交互图</a>的“奖励相同”里，完整 IS 为零，TIS 却还有一截朝左的横条。</p>
+<h3>TIS 和 SC 放在一起，该先算谁？</h3>
+<p>先给每个候选的 score 乘上它自己的权重，再按 q 求均值。对实际抽到的那个词，从加权 score 里减去刚才的均值，最后乘奖励。</p>
 <div class="eqn">g = R [ w<sub>Y</sub>s<sub>Y</sub> − ∑<sub>v</sub> q<sub>v</sub>w<sub>v</sub>s<sub>v</sub> ]</div>
-<p>要减的是<strong>加权得分的期望</strong>。把权重移到整个括号外，通常会得到不同的更新。若 w = p/q 且未截断，校正项恰好为 0，SC 也就不能减轻此时的极端权重。上方“稀有词 A”中，A 只以 2% 的概率出现，单次权重却达到 30。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=13">附录 A.2，式 (9)</a></p></details>
+<p>在上例中，A 的加权 score 是 2 × 0.4 = 0.8，B 的是 0.5 × (−0.6) = −0.3。两者各自减去 −0.08，就变成 +0.88 和 −0.22。奖励恢复为 2 分和 1 分后，平均更新为 <strong>0.2 × 2 × 0.88 + 0.8 × 1 × (−0.22) = +0.176</strong>。这正是图中最后一行的数值。</p>
+<p class="note"><strong>顺序很重要。</strong>如果先做普通 SC，再给结果乘上不同的权重，原本抵消的两部分会被放大不同的倍数。相反，若使用未经截断的 p/q，加权 score 的均值本来就是 0，再做 SC 也无法降低极端权重带来的波动。<a href="https://arxiv.org/pdf/2609.20807#page=13">原论文附录 A.2</a></p>
+<details><summary>一次选词的校正，能还原整段回答的分布吗？</summary><p>在固定前缀下乘 p/q，只能把当前 token 的出现概率换回 p。要把整段回答的分布都换回 p，需要沿这条轨迹把每个位置的条件概率比相乘。哪怕 100 个位置的比值都是 1.05，连乘后也会达到约 132。实际训练常把比率截断，或丢掉比率落在指定范围外的样本。后者常称为掩码重要性采样（MIS）。这样能限制个别样本的影响，也会改变原本的期望。</p></details>
 </section>
 
-<section id="implementation" data-nav="落地与近似">
-<h2>不保存全词表，如何估计中心？</h2>
-<p>SC 需要采样器对其他候选词的概率。以 15.2 万词的词表、FP32、1,024 条各 32,768 个位置的回答为例，只保存完整采样 logprob 就约需 <strong>20.4 TB</strong>。只存 128 个 FP32 值和对应 int32 索引时，约为 <strong>34.4 GB</strong>。这里 TB 和 GB 用十进制计量。这是按字节推算的数据量，未计实际采中词、对齐和通信，也不表示显存峰值。</p>
-<h3>保留最可能的 k 个词，用训练器补齐尾部</h3>
-<p>采样器记录头部集合 H 中的真实概率，保留它们原来的总质量。余下的词沿用训练器尾部分布的相对比例，整体乘上一个系数 ρ。此处 top-k 指记录哪些概率，采样时仍可选到尾部。</p>
-<div class="eqn">ρ = (1 − ∑<sub>H</sub> q<sub>v</sub>) / (1 − ∑<sub>H</sub> p<sub>v</sub>)<br>q̂<sub>v</sub> = q<sub>v</sub>（头部）或 ρp<sub>v</sub>（尾部）</div>
+<section id="implementation" data-nav="代码与近似">
+<h2>训练时怎样算出这个均值？</h2>
+<p>先从最容易验证的情况开始。假设生成端能给出每个位置的完整概率向量 q，训练端也能算出相应的 log p。一个直接的做法是对每个候选词都求一次梯度，再按 q 加权。词表有十几万项，这样做显然太慢。</p>
+<p>好在求导和求和可以交换顺序。把 q 当作已经记录好的常数，先用它对所有候选词的 <strong>log p</strong> 求加权平均，再对这个标量求一次导，就能得到所需的平均 score。从选中词的 log p 中减去这个平均值，就得到了下面的损失。</p>
+<div class="eqn">ℒ = −R [ log p<sub>Y</sub> − ∑<sub>v</sub> q<sub>v</sub> log p<sub>v</sub> ]</div>
+<p>前面一直用梯度上升来说明方向。PyTorch 优化器通常最小化损失，所以这里加了一个负号。以下代码只算一个位置，分别假设抽到了 A 和 B，再按生成概率把两种结果合起来。</p>
+<details open><summary>用 PyTorch 复算 +0.16</summary>
+<pre tabindex="0"><code>import torch
+
+p = torch.tensor([0.6, 0.4], dtype=torch.float64)
+q = torch.tensor([0.2, 0.8], dtype=torch.float64)
+reward = [2.0, 1.0]
+
+def update(y, use_sc):
+    z = p.log().requires_grad_()    # softmax(z) 恰好等于 p
+    logp = z.log_softmax(dim=-1)
+    center = (q.detach() * logp).sum() if use_sc else 0.0
+    loss = -reward[y] * (logp[y] - center)
+    grad, = torch.autograd.grad(loss, z)
+    return -grad[0]                # 只看 z_A 的上升方向
+
+for use_sc in (False, True):
+    g = sum(q[y] * update(y, use_sc) for y in (0, 1))
+    print(f"{g.item():+.2f}")      # 依次为 -0.32 和 +0.16</code></pre>
+<p><strong>为什么要保留 logp 的梯度？</strong>变量 center 的数值是 log p 的加权平均。我们需要它的导数，才能从原始 score 中减去平均 score。如果写成 <code>center.detach()</code>，这项求导后就会消失，算出来仍是普通更新。真实训练还要把奖励或优势视为常数。</p>
+</details>
+<h3>真正占空间的是生成端要留下的概率</h3>
+<p>假设一个批次有 1,024 条回答，每条长 32,768 个 token，词表大小为 152,000。每个位置为每个词保存一个 4 字节的对数概率，合计就是 1,024 × 32,768 × 152,000 × 4，约 <strong>20.4 TB</strong>。如果每个位置只留概率最高的 128 个词，每个词存 4 字节的编号和 4 字节的对数概率，就只需约 <strong>34.4 GB</strong>。</p>
+<p class="minor">这是按十进制单位估算的整批记录量。实际还要考虑抽中词的概率、对齐、通信和分批处理，不能从这里直接读出显存峰值。<a href="https://arxiv.org/pdf/2609.20807#page=12">原论文附录 A.1</a></p>
+<h3>只记前 k 个候选，剩下的概率分给谁？</h3>
+<p>假设词表里只有 A、B、C、D。生成端只传回排名前两位的 A 和 B，概率分别为 55% 和 24%。我们知道剩下的 21% 属于 C 和 D，却不知道它们各占多少。原论文借用了训练端给这两个词的相对比例。</p>
+<p>训练端给 C 和 D 的概率是 20% 和 5%，比例为 4 比 1。因此把 21% 分成 5 份，给 C 四份，即 16.8%，给 D 一份，即 4.2%。假如真实概率分别是 11% 和 10%，就有 5.8 个百分点从 D 分给了 C。试着把下图的 k 从 2 改为 3，看看这个误差去了哪里。</p>
 <div class="panel tail">
 <div class="toolbar"><b>尾部近似会漏掉什么？</b><label>记录词数 <select id="topk" aria-label="头部记录词数"><option value="1">k = 1</option><option selected value="2">k = 2</option><option value="3">k = 3</option><option value="4">全词表</option></select></label></div>
-<p class="minor">四词教学算例。深色条为真实 q，蓝色条为重建 q̂。每条满宽代表 100%。</p>
+<p class="minor">灰条是生成端的真实概率 q，蓝条是估计值 q̂。每条满宽表示 100%，左边列出训练端的概率 p。</p>
 <div id="tailplot"><div class="tailrow"><div><b>A · 头部</b><small>p = 45%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:55.00000000000001%"></i></div><b>55%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:55.00000000000001%"></i></div><b>55%</b></div></div></div><div class="tailrow"><div><b>B · 头部</b><small>p = 30%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:24%"></i></div><b>24%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:24%"></i></div><b>24%</b></div></div></div><div class="tailrow"><div><b>C · 尾部</b><small>p = 20%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:11%"></i></div><b>11%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:16.800000000000004%"></i></div><b>16.8%</b></div></div></div><div class="tailrow"><div><b>D · 尾部</b><small>p = 5%</small></div><div><div class="micro"><span>q</span><div class="rail"><i class="slate" style="width:10%"></i></div><b>10%</b></div><div class="micro"><span>q̂</span><div class="rail"><i class="plus" style="width:4.200000000000001%"></i></div><b>4.2%</b></div></div></div></div>
-<div class="result" aria-live="polite" id="residual">尾部比例 ρ = 0.84。 重建误差 TV = 0.058（概率绝对差之和的一半）。D 的残余梯度为 +0.058。</div>
+<div class="result" aria-live="polite" id="residual">尾部比例 ρ = 0.84。 总变差距离 TV = 0.058（概率绝对差之和的一半）。D 的平均梯度还剩 +0.058。</div>
 </div>
-<p>恒定奖励 +1 时，近似中心化后 logit 梯度的期望为 <strong>q − q̂</strong>。尾部总质量相同也可能把概率配错给不同词。上例 k = 3 时，尾部只剩一个词，质量就唯一确定了。</p>
-<p>由 ∑<sub>v</sub> p<sub>v</sub>s<sub>v</sub> = 0，尾部的训练器加权得分等于头部对应项的相反数。于是近似中心只需在头部求和。实现时可以让自动微分计算下面的标量损失，sg 表示停止梯度。</p>
+
+<p>当 k = 3 时，只有 D 的概率未知，用 1 减去前三项就能确定它。一般情况下，<strong>只知道尾部概率加起来有多少，并不能确定每个词各占多少。</strong>如果用重建分布 q̂ 来算均值，而回答仍由 q 生成，在奖励恒为 +1 时，logit 上还会留下 q − q̂ 的平均更新。上例里 D 对应的分量是 +0.058。</p>
+<p class="note">这里的 top-k 只决定<strong>保存哪些概率</strong>。生成时依然有机会抽到 D。如果生成端还使用了 top-k 采样过滤，实际分布本身也会改变。两种设置要分开记录。</p>
+<details><summary>从尾部比例推导只对 k 个词求和的损失</summary>
+<p>把记录下来的词组成集合 H。用 ρ 表示生成端剩余的概率总和与训练端剩余概率总和之比。上例中的 ρ = 0.21 / 0.25 = 0.84。对所有没有记录的词，取 q̂<sub>v</sub> = ρp<sub>v</sub>。</p>
+<div class="eqn">ρ = (1 − ∑<sub>v∈H</sub> q<sub>v</sub>) / (1 − ∑<sub>v∈H</sub> p<sub>v</sub>)</div>
+<p>按 p 加权的全部 score 之和为 0，所以未记录的那部分 ∑ p<sub>v</sub>s<sub>v</sub>，等于已记录部分之和的相反数。把尾部乘上 ρ 再合并，近似均值就变成 ∑<sub>v∈H</sub> (q<sub>v</sub> − ρp<sub>v</sub>)s<sub>v</sub>。相应的损失为</p>
 <div class="eqn">ℒ = −R [ log p<sub>Y</sub> − ∑<sub>v∈H</sub> sg(q<sub>v</sub> − ρp<sub>v</sub>) log p<sub>v</sub> ]</div>
-<p class="minor">头部求和只涉及 k 项，训练器仍需对完整词表归一化。<a href="https://arxiv.org/pdf/2609.20807#page=12">原论文附录 A.1–A.3</a></p>
-<details><summary>PyTorch 教学实现 · 同时支持 SC 与 TIS + SC</summary>
-<p>所有输入按生成位置对齐。logp 是训练器的可求导对数概率，最后一维为 V。ids 与 logq_h 最后一维为 k。y、logq_y、adv 都不含词表维。这里返回逐位置损失，调用方还需屏蔽提示词、填充和环境观测，再按训练目标归约。</p>
+<p>sg 表示把括号里的系数当常数。现在校正项只需要 k 个词，训练端计算 log p 时仍需在整个词表上归一化。如果 H 已覆盖全词表，直接用本节开头的完整公式即可。</p></details>
+<details><summary>批量 PyTorch 实现，支持 top-k 和 TIS + SC</summary>
+<p>设批量大小是 B，序列长度是 T。logp 的形状为 [B,T,V]，ids 和 logq_h 为 [B,T,k]，其余张量为 [B,T]。logp 是训练端的 log_softmax 输出，ids 和 logq_h 是生成端记录的前 k 个词的编号和对数概率。y 是真实选中的词，logq_y 是它在生成端的对数概率，adv 是优势。这里返回逐位置损失，调用方还需屏蔽提示词、填充和环境观测，再按训练目标归约。</p>
 <pre tabindex="0"><code>def center_loss(logp, ids, logq_h, y, logq_y, adv, tis=False):
     p_log = logp.float()
     head = p_log.gather(-1, ids)
@@ -440,120 +653,166 @@ h1{letter-spacing:-.039em;word-spacing:.02em}
             wy = 1.
     center = (coeff * head).sum(-1)
     return -adv.detach() * (wy * chosen - center)</code></pre>
-<p>假设已导入 torch，输入来自相容的归一化分布，各记录位置有效且所用对数概率有限。若实际采到的词不在头部，仍需另存其真实 logq_y。数值下限用于避免除零，尾部极小时会引入近似。若按完整词表精确计算，可直接求加权期望。</p>
-<p>加权版的头部系数是 q<sub>v</sub>w<sub>v</sub> − αp<sub>v</sub>，其中 α = ρ f(1/ρ)。TIS 上限为 2 时，α = min(1, 2ρ)。不要把校正项的 log p 一起 detach。<a href="https://github.com/martin-marek/score-centering">作者参考实现</a> · <a href="https://arxiv.org/pdf/2609.20807#page=13">式 (10)–(12)</a></p>
+<p>这段代码假设已导入 torch，并且每个位置都对齐到同一个前缀，所用的对数概率都有限。若实际采到的词不在头部，仍需另存其真实 logq_y。数值下限用于避免除零，尾部极小时会引入近似。若按完整词表精确计算，可直接求加权期望。</p>
+<p>加权版的头部系数是 q<sub>v</sub>w<sub>v</sub> − αp<sub>v</sub>，其中 α = ρ f(1/ρ)。TIS 上限为 2 时，α = min(1, 2ρ)。代码把系数放在 no_grad 中计算，但乘以 head 的那一行仍需保留梯度。<a href="https://github.com/martin-marek/score-centering">作者参考实现</a> · <a href="https://arxiv.org/pdf/2609.20807#page=13">式 (10)–(12)</a></p>
 </details>
-<h3>另一条路是独立抽样</h3>
-<p>在同一前缀下，从 q 独立、有放回地再抽 M 个候选词，把它们的得分（或加权得分）取平均。无需生成 M 条完整回答，也无需额外打分。候选词要独立于实际生成词和后续回报，重复抽到也照计。这个 Monte Carlo（MC）估计对条件中心无偏，但单批仍有噪声，采样器还要支持记录这些抽样。</p>
-<p>原论文图 5 的 top-32、top-128 与全词表曲线接近。后续 RSC 论文图 4 在 Qwen3‑32B、DAPO‑17K、每 64 次更新刷新采样器、BF16 或 FP8 生成的比较中，测试的 MC 方案均优于对应的 top-128。两篇的模型、任务和优化器不同，不能把 k = 128 当作通用充分条件。<a class="cite" href="https://arxiv.org/pdf/2611.21791#page=11">RSC §5.2</a></p>
+
+<h3>另一种办法是额外抽几个候选词</h3>
+<p>如果生成端支持在同一位置重复抽样，可以从 q 中再独立抽 M 个词，允许重复，直接对这 M 个 score 取平均。这叫蒙特卡洛估计（MC）。这些候选只用来估计均值，<strong>不需要把它们各自续写成完整回答，也不用额外打分。</strong></p>
+<p>独立性很关键。假如只抽一个词，又直接复用真正生成的那个词来估计均值，那么每次算出来都是 s<sub>Y</sub> − s<sub>Y</sub> = 0，分差也学不到。独立抽样能让均值估计在期望上正确，代价是每批都有抽样噪声。</p>
+<p>原论文图 5 中，top-32、top-128 和全词表方案的学习曲线接近。后续的 RSC 研究在 Qwen3‑32B、DAPO‑17K、每 64 步同步一次的设置下，用 BF16 和 FP8 分别生成，尝试了 32、64、128 个独立样本。作者在这组比较中发现 MC 表现更好。两组实验的模型和任务不同，实际选 k 或 M 时还得测自己的训练数据。<a href="https://arxiv.org/pdf/2609.20807#page=15">SC 图 5</a> · <a href="https://arxiv.org/pdf/2611.21791#page=12">RSC 图 4</a></p>
 </section>
-<section id="evidence" data-nav="原论文实验">
-<h2>量化越重，SC 的优势越明显吗？</h2>
-<p>原论文把不同算法的<strong>校正规则</strong>放在同一套 REINFORCE 目标上。每题采 8 条，优势取 ±1 回报减去组均值，损失按有效词数归约。每批一次 SGD，学习率 0.01。作者只量化采样器，训练器使用 BF16。</p>
+<section id="evidence" data-nav="量化实验">
+<h2>去掉漂移，训练成绩就一定会提高吗？</h2>
+<p>手算说明了 SC 能消掉哪一项。要判断它对训练有没有帮助，还得看两件事。普通算法原本能否稳定学下去？如果能，加了 SC 之后，模型是否答对了更多题？</p>
+<p>原论文让同一个 30B 模型做数学题。训练端始终使用 BF16，生成端换用不同精度的权重、激活值和注意力缓存（KV cache）。下图先展示差距最大的一组。切到 FP8 KV，再看普通策略梯度的表现。</p>
 <div class="panel empirical">
 <div class="toolbar"><b>30B MoE · 数学训练准确率 ↑</b><small>作者报告 · 原文图 1、§5.4</small></div>
 <p class="minor">Qwen3‑30B‑A3B‑Base · INTELLECT‑2 Math · 每批 16 题 × 8 条 · 最大长度 1,024 · 800 步 · 无路由回放</p>
 <div class="switch" id="precision" role="group" aria-label="选择采样量化精度"><button>FP8 KV</button><button>FP4 KV</button><button>INT4 KV</button></div>
 <div id="precplot"><p class="chartlabel">INT8 权重与激活，INT4 KV · 刻度 0–100%</p><div class="barrow"><span>PG</span><div class="blank"></div><b>＜5%</b></div><div class="barrow"><span>TIS</span><div class="rail"><i class="teal" style="width:12%"></i></div><b>12%</b></div><div class="barrow"><span>SC</span><div class="rail"><i class="plus" style="width:30%"></i></div><b>30%</b></div></div>
-<div class="result" aria-live="polite" id="precresult">SC 达到 30%，TIS 为 12%，其余参评方法终值均低于 5%。本图不把上界当成精确值。</div>
-<p class="minor">仅绘制正文明确写出的训练准确率。未列出精确值的曲线保留文字判断，不填 0。右侧数值取自作者正文，曲线使用居中滑动平均，阴影为 ±1 标准误。</p>
+<div class="result" aria-live="polite" id="precresult">SC 的训练准确率为 30%，TIS 为 12%，其余参评方法最终都低于 5%。</div>
+<p class="minor">横条只画原文明确给出的数值。“未列数值”表示正文没有单独报告该结果，空白不代表 0%。</p>
 </div>
-<p>最强量化下，30% 比 12% 高 <strong>18 个百分点</strong>。这里衡量采样器训练时的答对比例，不能换算成测试集提升或训练提速。实验特意放大量化和延迟，以便在短序列、有限步数内拉开差距。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=8">原文 §5.3–6</a></p>
-<h3>换一种失配，结论会变</h3>
+
+<p>从左到右看三组结果，结论逐渐变化。第一组中，普通 PG 已能稳定训练。第二组中，SC 和 TIS 都能避免普通 PG 的崩溃，两者只差 1 个百分点。第三组中，SC 达到 30%，TIS 只有 12%，差距扩大到 <strong>18 个百分点</strong>。第三组还换了权重和激活值的精度，所以这 18 个百分点不能单独归因于 KV 缓存。</p>
+<p>这里统计的是生成端在<strong>训练过程中答对的比例</strong>。它能告诉我们这一轮训练有没有学下去。要判断新题上能多答对多少，还得在独立评估集上比较。要判断能快多少，则需要另外计时。<a class="cite" href="https://arxiv.org/pdf/2609.20807#page=8">原论文 §5.3–6</a></p>
+<h3>把量化换成旧参数，哪种做法更好？</h3>
+<p>作者又在 Countdown 算术任务中做了两组对照。一组降低生成精度，另一组让生成端每隔 64 次更新才同步参数。两者都让 p 和 q 产生差异，但旧模型还可能沿着不同的解题步骤继续往下写。只修正当前这个词，并不能让旧回答反映新模型的解题能力。</p>
 <div class="observations">
-<div><b>固定权重噪声</b><p>Qwen3‑0.6B‑Instruct 在 Countdown 上的留出准确率，3 个种子。噪声尺度从 0.01 到 0.02、0.05，TIS 从稳定变为约第 180 步和第 40 步崩溃。最大噪声下，SC、TIS + SC、MIS + SC 仍稳定。<a href="https://arxiv.org/pdf/2609.20807#page=7">图 3</a></p></div>
-<div><b>INT8 与旧策略</b><p>同一小模型，每批 64 题 × 8 条，长度上限 512。INT8 权重、激活及 KV 下，单用 SC 已很强。采样器每隔 64 步才更新时，TIS / MIS 加 SC 的训练准确率优于单用 SC。PPO 和 DAPO 的校正规则也能撑过旧策略实验，却在量化时崩溃。<a href="https://arxiv.org/pdf/2609.20807#page=8">图 4</a></p></div>
-<div><b>全词表消融</b><p>k = 128 时，30B 最强量化配置平均覆盖 99.45% 采样质量，最差批次 95.8%。图 5 中 30B 的 k = 32 和全词表各仅一个种子，曲线接近不能证明统计等价。作者自研 JAX 采样器在相同硬件下总用时与基线相差不到 1%，未测 vLLM、SGLang 的同等开销。<a href="https://arxiv.org/pdf/2609.20807#page=15">图 5、附录 A–B</a></p></div>
+<div><b>量化生成端</b><p>Qwen3‑0.6B‑Instruct 的权重、激活值和 KV 缓存均使用 INT8 时，单用 SC 和把 SC 与重要性采样结合都表现较好。每批 64 道题，每题 8 条回答，长度上限为 512 个 token。<a href="https://arxiv.org/pdf/2609.20807#page=8">图 4 左</a></p></div>
+<div><b>延迟同步参数</b><p>同一个小模型每隔 64 步才同步一次参数时，SC 与 TIS 或 MIS 组合的训练准确率高于单用 SC。前面算过，SC 去掉平均奖励引起的偏移，重新加权还能部分修正不同选项的出现比例。<a href="https://arxiv.org/pdf/2609.20807#page=8">图 4 右</a></p></div>
+<div><b>人为加入噪声</b><p>作者还给生成端的权重加了固定噪声，观察留出集准确率。噪声尺度为 0.01 时，TIS 可以稳定训练。增至 0.02 和 0.05 后，TIS 分别在约第 180 步和第 40 步崩溃。最强噪声下，SC、TIS + SC、MIS + SC 仍然稳定。每组用了 3 个随机种子。<a href="https://arxiv.org/pdf/2609.20807#page=7">图 3</a></p></div>
 </div>
-<details><summary>逐项核对基线、裁剪方式和种子数</summary>
-<div class="table-scroll" tabindex="0"><table><caption>原论文表 1 的对照范围</caption><thead><tr><th>规则</th><th>层级</th><th>处理方式</th></tr></thead>
-<tbody><tr><th>PG / naive IS</th><td>单词</td><td>单位权重 / 原始 p/q</td></tr>
-<tr><th>TIS / CISPO</th><td>单词</td><td>上限 2，两种符号均生效</td></tr>
-<tr><th>MIS / IcePop</th><td>单词</td><td>[0.5, 5] 之外丢弃</td></tr>
-<tr><th>PPO / DAPO</th><td>单词</td><td>按优势符号单侧裁剪，区间 [0.8, 1.2] / [0.8, 1.28]</td></tr>
+<details><summary>top-128 留下了多少信息？额外开销有多大？</summary>
+<p>在 30B 量化最强的一组里，概率最高的 128 个候选平均占生成概率的 99.45%，最差的一批占 95.8%。作者在自己的 JAX 采样器和相同硬件上测得，使用 SC 后总用时与基线相差不到 1%。换成其他推理框架，记录和传输这些概率的开销需要重测。</p>
+<p>图 5 中 30B 的 top-32 和全词表方案各只跑了一个随机种子。曲线接近，只能说这次实验没观察到很大差别。<a href="https://arxiv.org/pdf/2609.20807#page=12">附录 A.1、B</a></p></details>
+<details><summary>这些基线怎么比？每组重复了几次？</summary>
+<p>所有方法共用 REINFORCE 目标，每题生成 8 条回答，先给正负 1 分，再减去组内平均值作为优势。把损失按有效 token 数取平均，每批做一次随机梯度下降（SGD），学习率为 0.01。作者只替换下表中的校正规则。</p><div class="table-scroll" tabindex="0"><table><caption>原论文表 1 的对照范围</caption><thead><tr><th>规则</th><th>层级</th><th>处理方式</th></tr></thead>
+<tbody><tr><th>PG / naive IS</th><td>token</td><td>单位权重 / 原始 p/q</td></tr>
+<tr><th>TIS / CISPO</th><td>token</td><td>上限 2，两种符号均生效</td></tr>
+<tr><th>MIS / IcePop</th><td>token</td><td>[0.5, 5] 之外丢弃</td></tr>
+<tr><th>PPO / DAPO</th><td>token</td><td>按优势符号单侧裁剪，区间 [0.8, 1.2] / [0.8, 1.28]</td></tr>
 <tr><th>GSPO</th><td>序列</td><td>比率几何均值，区间 [0.9997, 1.0004]</td></tr>
 <tr><th>TOPR</th><td>序列</td><td>仅负优势，比率上限 1</td></tr>
-<tr><th>DPPO</th><td>单词</td><td>二元总变差阈值 0.2，保留 IS 权重</td></tr></tbody></table></div>
-<p>PPO 类对照另有负优势比率超过 3 的保护。原作者省去部分方法的动态采样、长度惩罚或独立 PPO 目标，因此排名只适用于这里的规则。图 1 的 FP8 KV 每个方法一个种子。FP4 / INT4 KV 下 SC 为 5 / 4，TIS 为 4 / 3，MIS 为 3 / 3，naive IS 为 2 / 1，其余各一个。实验主要使用每节点 8 张 H100 SXM。<a href="https://arxiv.org/pdf/2609.20807#page=16">表 1–2</a></p>
+<tr><th>DPPO</th><td>token</td><td>二元总变差阈值 0.2，保留 IS 权重</td></tr></tbody></table></div>
+<p>PPO 类对照还会丢弃优势为负且比率超过 3 的贡献。原作者省去部分方法的动态采样、长度惩罚或独立 PPO 目标，因此排名只适用于这里的规则。图 1 的 FP8 KV 每个方法一个种子。FP4 / INT4 KV 下 SC 为 5 / 4，TIS 为 4 / 3，MIS 为 3 / 3，naive IS 为 2 / 1，其余各一个。实验主要使用每节点 8 张 H100 SXM。<a href="https://arxiv.org/pdf/2609.20807#page=16">表 1–2</a></p>
 </details>
+
 </section>
 
-<section id="rsc" data-nav="RSC 与策略距离">
-<h2>RSC 把训练器拉回哪一个策略？</h2>
-<p class="source">2026.11.16　Bai 等 · <a href="https://arxiv.org/abs/2611.21791">Regularized Score Centering ↗</a></p>
-<p>让智能体学会开门。旧策略开门后往往找不到钥匙，开门的历史回报就很低。新策略可能已经会找钥匙，开门对它很有价值。即使把“开门”这一步的得分中心算准，旧轨迹仍低估了新策略的后续能力。</p>
-<p>RSC 在 SC 或 SC + TIS 的目标上减去反向 KL 惩罚，约束当前策略与生成这条数据的行为策略之间的距离。采样器一更新，参考分布也随之改变。</p>
-<div class="eqn">J<sub>RSC</sub> = J<sub>中心化</sub> − β E<sub>h</sub> [ D<sub>KL</sub>(p<sub>θ</sub>(· | h) ∥ q(· | h)) ]</div>
-<p class="minor">这里展示未截断的目标形式。作者在部分受控实验中还对 KL 估计的比率单独设上限。理论保证依赖覆盖、策略偏移范围和估计精度等条件，不能直接套到任意异步训练。<a href="https://arxiv.org/pdf/2611.21791#page=6">§3.2–4</a></p>
+<section id="rsc" data-nav="RSC 与旧数据">
+<h2>旧模型买错了颜色，问题出在选商品这一步吗？</h2>
+<p class="source">Bai 等 · <a href="https://arxiv.org/abs/2611.21791">Regularized Score Centering ↗</a> · 2026 年 11 月</p>
+<p>加法题只有一步，答完就能打分。假如任务换成在购物网站上买一件蓝色衬衫，智能体先得搜商品、打开详情页、选颜色和尺码，最后才能下单。到这时，环境才知道它买得对不对。</p>
+<p>想象旧模型很会搜索，却总忘记选择颜色。训练记录里，点进某款衬衫的十次尝试有九次失败。新模型已经学会选颜色，点进同一个页面后可能有八次都能成功。如果继续用旧记录训练，模型很容易低估“打开这个详情页”的价值。</p>
+<p>SC 可以去掉点击这一步里由平均回报引起的漂移。可是记录中的九次失败依然来自旧模型。<strong>如果两套策略已经相差很远，历史回报就很难代表当前策略做出同一选择后的结果。</strong></p>
+<h3>RSC 给策略变化加一道约束</h3>
+<p>Regularized Score Centering（RSC）在 SC 或 SC + TIS 的基础上增加一个惩罚项。每走到一个前缀 h，就比较当前训练策略 p 和生成这条记录的行为策略 q。用来衡量差异的量叫 KL 散度。两者一致时它为 0，差异较大时，模型要为这次偏离付出更高的代价。</p>
+<div class="eqn">J<sub>RSC</sub> = J<sub>SC 或 SC + TIS</sub> − β E<sub>h</sub>[D<sub>KL</sub>(p<sub>θ</sub> ∥ q)]</div>
+<p>这里写的是要最大化的训练目标。β 决定惩罚有多强。β = 0 就回到原来的训练方法。β 过大时，模型可能很难学到比旧策略更好的做法。实际做法是缩小两者在使用这批数据期间的差距，等生成端同步到新参数后，再用新数据对应的策略作参照。</p>
+<details><summary>能不能也用“4”和“四”算一次 KL？</summary>
+<p>在上面的例子中，D<sub>KL</sub>(p ∥ q) = 0.6 log(0.6 / 0.2) + 0.4 log(0.4 / 0.8) ≈ 0.382。若训练端选择 A 的概率变成 30%，生成端依然是 20%，这个值就降到约 0.028。这里用自然对数。</p>
+<p>公式展示的是未截断的反向 KL。论文的部分受控实验另外限制了估计 KL 时的比率。理论结论对动作覆盖、策略差异和估计精度有要求。<a href="https://arxiv.org/pdf/2611.21791#page=6">RSC §3.2–4</a></p>
+</details>
+<h3>比较实验时，先固定其他设置</h3>
+<p>如果想判断加 KL 有没有帮助，可以先对比图里的 SC + TIS 和 RSC + TIS。它们都限制了重要性权重，主要差别就在 KL 惩罚。切换任务后，观察这两行的差距会怎样变化。</p>
 <div class="panel empirical">
 <div class="toolbar"><b>六项智能体任务 · 最终评估 ↑</b><select aria-label="选择智能体任务" id="task"><option>WebShop</option><option>TextWorld Cooking</option><option selected>AppWorld dev</option><option>BabyAI</option><option>Crafter</option><option>Craftax</option></select></div>
 <p class="minor" id="taskunit">评估得分（%） · 条形刻度 0–20 · 均值 ± 标准差</p><div id="rscplot"><div class="barrow"><span>IS</span><div class="rail"><i class="slate" style="width:32.15%"></i></div><b>6.43 ± 11.14</b></div><div class="barrow"><span>序列 MIS</span><div class="rail"><i class="slate" style="width:35.1%"></i></div><b>7.02 ± 5.26</b></div><div class="barrow"><span>TIS</span><div class="rail"><i class="slate" style="width:0%"></i></div><b>0.00 ± 0.00</b></div><div class="barrow"><span>IS-PPOClip</span><div class="rail"><i class="slate" style="width:46.8%"></i></div><b>9.36 ± 3.65</b></div><div class="barrow"><span>SC</span><div class="rail"><i class="teal" style="width:61.4%"></i></div><b>12.28 ± 1.75</b></div><div class="barrow"><span>SC + TIS</span><div class="rail"><i class="teal" style="width:61.4%"></i></div><b>12.28 ± 4.64</b></div><div class="barrow"><span>RSC</span><div class="rail"><i class="plus" style="width:55.55%"></i></div><b>11.11 ± 3.65</b></div><div class="barrow"><span>RSC + TIS</span><div class="rail"><i class="plus" style="width:70.2%"></i></div><b>14.04 ± 1.75</b></div></div>
-<div class="result" id="rscmsg" aria-live="polite">同用 TIS 时，RSC 相对 SC 的均值差为 +1.76 个百分点。这里只比较同一任务，不把不同量纲的分数相加。</div>
-<p class="minor">Qwen3‑4B‑Base，BF16 训练、FP8 采样、BF16 KV，Adam 学习率 10⁻⁶，每步 16 个任务，采样器每 64 次更新刷新。AppWorld 统一先做 32 步监督微调。BF16 贪心评估，报告 3 个种子的均值 ± 样本标准差。<a href="https://arxiv.org/pdf/2611.21791#page=15">表 1</a> · <a href="https://arxiv.org/pdf/2611.21791#page=22">附录 A.2</a></p>
+<div class="result" id="rscmsg" aria-live="polite">同样使用 TIS 时，加上 KL 后，平均成绩变化了 +1.76 个百分点。各项任务的评分规则不同，适合在同一任务内比较。</div>
+<p class="minor">Qwen3‑4B‑Base，BF16 训练、FP8 采样、BF16 KV，Adam 学习率 10⁻⁶，每步 16 个任务，采样器每 64 次更新刷新。各方法在 AppWorld 上都先做 32 步监督微调。评估时用 BF16 贪心解码。每个结果都列出 3 个训练种子的均值和样本标准差。<a href="https://arxiv.org/pdf/2611.21791#page=15">表 1</a> · <a href="https://arxiv.org/pdf/2611.21791#page=22">附录 A.2</a></p>
 </div>
-<p>AppWorld 上 12.28% 到 14.04% 相差 1.76 个百分点，相对提升约 14.3%。BabyAI 上常见的“9.9 倍”取 IS-PPOClip 的 1.83% 作分母，若换成不带 TIS 的 RSC（7.32%），则为约 2.47 倍。WebShop 的前两名仅差 0.01 个百分点，无法据此判断哪种更强。</p>
-<h3>同一套软件工程任务，改变学习率后结果反转</h3>
+
+<p>AppWorld 上，两者分别为 12.28% 和 14.04%，相差 1.76 个百分点。BabyAI 上，RSC + TIS 得到 18.06%。若与 IS-PPOClip 的 1.83% 比，约为 9.9 倍。若与 RSC 的 7.32% 比，则约为 2.47 倍。前一个倍数比较整套训练方法，后一个倍数衡量在 RSC 上加 TIS 的效果。WebShop 上排名前两位的均值仅差 0.01 个百分点，结合三次训练的波动，很难据此判断谁更好。</p>
+<h3>学习率改变后，KL 的效果也会变</h3>
+<p>再看软件修复任务。下表的 Average@8 是对每道题尝试 8 次，取成功次数占比，再对各题求平均。比如一道题修好 2 次，就给这道题记 25%。如果用 pass@8，只要修好过一次，这道题就记为成功。</p>
 <div class="table-scroll" tabindex="0"><table><caption>SWE-bench Verified · Average@8（%，越高越好）</caption>
 <thead><tr><th>学习率</th><th>IS</th><th>TIS</th><th>SC</th><th>SC + TIS</th><th>RSC</th><th>RSC + TIS</th></tr></thead>
 <tbody><tr><th>10⁻⁶</th><td>57.08</td><td>52.33</td><td>58.48</td><td>59.06</td><td><b>61.14</b></td><td>54.77</td></tr>
 <tr><th>2 × 10⁻⁶</th><td>0.40</td><td>51.51</td><td>21.13</td><td>36.04</td><td>47.89</td><td><b>54.47</b></td></tr></tbody></table></div>
-<p>只比较带 TIS 的两列，加 KL 在第一档下降 4.29 个百分点，在第二档上升 18.43 个百分点。每组只有一个训练种子，这个反例足以提醒我们同时看学习率和实际偏移，但不能据此给出通用的最优 β。</p>
-<p class="minor">Qwen3.5‑35B‑A3B‑Base，2,394 个 SWE-Gym 任务，BF16，Adam，每批 16 × 8 条轨迹，最多 1,024 条并发。TIS 上限 2，RSC 用 β = 0.001 的未截断反向 KL。在 498 个有效任务上每题生成 8 次，取平均成功率，区别于至少成功一次的 pass@8。<a href="https://arxiv.org/pdf/2611.21791#page=16">表 2</a> · <a href="https://arxiv.org/pdf/2611.21791#page=24">附录 A.4</a></p>
+
+<p>只比较 SC + TIS 和 RSC + TIS。学习率为 10⁻⁶ 时，加上 KL 后从 59.06% 降到 54.77%，低了 4.29 个百分点。学习率翻倍后，同样的改动却从 36.04% 提高到 54.47%，高了 18.43 个百分点。每组只跑了一个训练种子。要判断自己的任务是否需要 KL，至少应同时检查学习率和策略变化的幅度。</p>
+<p class="minor">Qwen3.5‑35B‑A3B‑Base，2,394 个 SWE-Gym 任务，BF16，Adam，每批 16 × 8 条轨迹，最多 1,024 条并发。TIS 上限 2，RSC 用 β = 0.001 的未截断反向 KL。评估覆盖 498 个有效任务。<a href="https://arxiv.org/pdf/2611.21791#page=16">表 2</a> · <a href="https://arxiv.org/pdf/2611.21791#page=24">附录 A.4</a></p>
+
 </section>
 <section id="seq" data-nav="序列级 SeqSC">
-<h2>整条回答共享权重，单词中心还管用吗？</h2>
-<p class="source">2026.12.01　Ruixiang Zhang · <a href="https://arxiv.org/abs/2612.02448">Sequence-Level Score Centering ↗</a></p>
-<p>假设第一步选 A 更容易让整条回答的比率触发裁剪。给每个词先减去普通均值，再乘上最终的序列权重 W，A 和 B 受到的缩放就会不同。即使优势固定为 1，更新仍会留下 Cov<sub>q</sub>(W, s<sub>Y</sub> | h)。</p>
-<div class="eqn">W<sub>t</sub>(v) = E<sub>q</sub>[W | h, Y<sub>t</sub> = v]<br>c<sub>t</sub> = ∑<sub>v</sub> q<sub>t</sub>(v) W<sub>t</sub>(v) s<sub>t</sub>(v)</div>
-<p>正确的中心需要知道每个候选词对应的<strong>未来平均权重</strong>。如果等整条回答生成完才裁剪，就要考虑所有可能后缀是否越界。SeqSC 改变了权重的计算过程。</p>
+<h2>整条回答共用一个权重，会打破刚才的抵消吗？</h2>
+<p class="source">Ruixiang Zhang · <a href="https://arxiv.org/abs/2612.02448">Sequence-Level Score Centering ↗</a> · 2026 年 12 月</p>
+<p>到目前为止，只要知道当前前缀和选中的词，就能算出这一位置的权重。GSPO 等方法还会看整条回答，等模型写完以后，才决定这条回答里的词该占多大权重。这样一来，开头选了哪个词和最后能拿到多少权重就可能有关联。</p>
+<h3>把刚才的 10 条回答再筛一次</h3>
+<p>沿用 A 出现 2 次、B 出现 8 次的例子。两种答案都得 1 分。普通 SC 给 A 的分量是 +0.8，给 B 的是 −0.2，合起来正好为零。现在把 A 和 B 当成两种开头，并假设后续内容触发了一条筛选规则。A 开头的两条回答只有一条被保留，B 开头的八条全都保留。</p>
+<div class="ledger">
+<div><span>筛选之前</span><span>［2 × 0.8 ＋ 8 × (−0.2)］÷ 10</span><b>= 0</b></div>
+<div><span>筛选之后</span><span>［1 × 0.8 ＋ 8 × (−0.2)］÷ 10</span><b class="hot">= −0.08</b></div>
+</div>
+<p>这里把被筛掉的回答权重设为 0，分母仍是原来的 10。算例只用来解释权重与开头有关时会发生什么。实际算法可以使用连续权重。关键在于，<strong>一旦 A 和 B 后面接出的回答得到的平均权重不同，普通 SC 原先算好的均值就不再合适。</strong></p>
+<h3>算第一个词的均值，为什么会牵涉还没写出的词？</h3>
+<p>把某个位置最终用到的权重记作 W。假设当前选 v，接下来可能生成许多种不同的后文。把这些后文对应的权重按概率平均，就得到 W<sub>t</sub>(v)。第 t 个位置需要减掉的均值 c<sub>t</sub> 是</p>
+<div class="eqn twoeq"><div>W<sub>t</sub>(v) = E<sub>q</sub>[W | h, Y<sub>t</sub> = v]</div><div>c<sub>t</sub> = ∑<sub>v</sub> q<sub>t</sub>(v) W<sub>t</sub>(v) s<sub>t</sub>(v)</div></div>
+<p>在刚才的教学例子里，如果两种开头的保留概率分别为 0.5 和 1，那么 c<sub>t</sub> = 0.2 × 0.5 × 0.4 + 0.8 × 1 × (−0.6) = −0.44。这里要代入<strong>原始 score</strong>。从加权后的原始 score 中减去 −0.44，同分时的期望更新就又回到了零。</p>
+<p>真正的困难是，一条回答的可能后文太多，训练时无法逐条生成。SeqSC 的做法是调整权重的计算规则，让当前前缀就足以算出需要的条件期望。</p>
 <ol class="steps">
-<li><b>让每一步的乘数条件均值为 1。</b> 令 r = p/q，在基本形式中用 rᵃ / E<sub>q</sub>[rᵃ | h] 更新累计比率。普通序列乘积取 a = 1，长度归一版本取 a = 1/L，L 是预先给定的长度上限。</li>
-<li><b>第一次越界就停止更新比率。</b> 在有界长度和可由前缀确定的边界下，累计比率构成可停的鞅，未来乘子的条件期望可消去。停止的是权重演化，模型仍然生成后续词。</li>
-<li><b>根据边界规则计算中心。</b> GSPO 版本对越界位置及后缀置零，但首次越界位置仍要计算候选中心。截断版本则保留截断后的权重。Seq-TIS 和 TOPR 还有按符号、模型设置的细节。<a href="https://arxiv.org/pdf/2612.02448#page=6">§4、表 1</a></li>
+<li><b>让每一步的平均乘数为 1。</b> 把每个 token 的概率比记作 r = p/q。在基本形式下，每步用 rᵃ 除以它在当前前缀下的平均值，再乘到累计权重上。这样，已知当前前缀时，下一步不会系统性地抬高或压低累计权重。普通连乘取 a = 1，长度归一化版本用预设长度上限 L，取 a = 1/L。</li>
+<li><b>让权重在第一次越界时停下来。</b> 这一步停的是累计比率，文本仍可继续生成。在长度有界、能根据已知前缀判断是否越界等条件下，论文利用鞅的可选停止性质，把未来多个随机乘数的期望化简。</li>
+<li><b>逐个候选词判断这一步会不会越界。</b> GSPO 版本把首次越界位置及之后的采样权重置零。首次越界时，其他候选词仍可能没越界，所以还要计算这一位置的中心。Seq-TIS 等截断版本会把越界的权重限制在边界上，后续继续沿用。<a href="https://arxiv.org/pdf/2612.02448#page=6">SeqSC 图 3、表 1</a></li>
 </ol>
 <div class="panel empirical">
-<div class="toolbar"><b>十五种失配设置</b><div class="switch" id="metric" role="group" aria-label="序列级指标"><button>评估准确率</button><button>崩溃率</button></div></div>
+<div class="toolbar"><b>15 组训练与生成条件</b><div class="switch" id="metric" role="group" aria-label="序列级指标"><button>评估准确率</button><button>崩溃率</button></div></div>
 <p id="sequnit" class="minor">留出集最终准确率（%，越高越好） · 刻度 0–100%</p>
-<div class="key"><span>原方法</span><span>加单词 SC</span><span>加 SeqSC</span></div>
-<div id="seqplot"><div class="seqgroup"><b>Seq-TIS</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:60%"></i></div><b>60.0%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:57.3%"></i></div><b>57.3%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:71.9%"></i></div><b>71.9%</b></div></div></div><div class="seqgroup"><b>GSPO</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:24.5%"></i></div><b>24.5%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:60.1%"></i></div><b>60.1%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:72.8%"></i></div><b>72.8%</b></div></div></div><div class="seqgroup"><b>TOPR</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:30.6%"></i></div><b>30.6%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:66.8%"></i></div><b>66.8%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:73.4%"></i></div><b>73.4%</b></div></div></div></div><div id="seqmsg" class="result" aria-live="polite">相对单词 SC，SeqSC 在 Seq-TIS、GSPO、TOPR 上的平均增幅分别为 14.6、12.7、6.6 个百分点。</div>
-<p class="minor">Qwen3‑0.6B / 4B / 8B 在 Countdown，30B‑A3B 在 INTELLECT‑2 Math 且无路由回放。15 组设置覆盖权重噪声、量化和旧策略，组中心化、SGD、每题 8 条。评估用 BF16，先取各设置最终准确率的跨运行中位数，再平均。崩溃率按运行合并，两者分母不同。<a href="https://arxiv.org/pdf/2612.02448#page=12">表 2</a> · <a href="https://arxiv.org/pdf/2612.02448#page=28">表 8–9</a></p>
+<div class="key"><span>原方法</span><span>加普通 SC</span><span>加 SeqSC</span></div>
+<div id="seqplot"><div class="seqgroup"><b>Seq-TIS</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:60%"></i></div><b>60.0%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:57.3%"></i></div><b>57.3%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:71.9%"></i></div><b>71.9%</b></div></div></div><div class="seqgroup"><b>GSPO</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:24.5%"></i></div><b>24.5%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:60.1%"></i></div><b>60.1%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:72.8%"></i></div><b>72.8%</b></div></div></div><div class="seqgroup"><b>TOPR</b><div><div class="barrow"><span>原方法</span><div class="rail"><i class="slate" style="width:30.6%"></i></div><b>30.6%</b></div><div class="barrow"><span>+ SC</span><div class="rail"><i class="teal" style="width:66.8%"></i></div><b>66.8%</b></div><div class="barrow"><span>+ SeqSC</span><div class="rail"><i class="plus" style="width:73.4%"></i></div><b>73.4%</b></div></div></div></div><div id="seqmsg" class="result" aria-live="polite">相对普通 SC，SeqSC 在 Seq-TIS、GSPO、TOPR 上的平均增幅分别为 14.6、12.7、6.6 个百分点。</div>
+<p class="minor">Qwen3‑0.6B、4B、8B 做 Countdown，30B‑A3B 做 INTELLECT‑2 Math，后者不回放路由。实验涵盖权重噪声、量化和旧策略，采用组内中心化和 SGD，每题生成 8 条回答。作者用 BF16 评估，对每组最终准确率先取多次运行的中位数，再对 15 组求平均。崩溃率则按所有运行合并统计。<a href="https://arxiv.org/pdf/2612.02448#page=12">表 2</a> · <a href="https://arxiv.org/pdf/2612.02448#page=28">表 8–9</a></p>
 </div>
-<p>这里“崩溃”指最后 5% 步的平滑训练准确率均值低于峰值的一半，30B 全批无解也计入。Seq-TIS 在强失配时可能把权重压到接近零，训练停滞却不触发崩溃判据。0.6B 的 INT8 条件下，TOPR + SC 的评估准确率为 72.0%，换成 SeqSC 后是 64.2%。平均收益不代表逐项占优。</p>
-<details open><summary>消融显示，大部分提升来自哪一步？</summary>
-<p>在 0.6B、权重噪声 σ = 0.01 时，GSPO 的最终评估准确率中位数为 7.1%，加单词 SC 为 15.0%。保持单词 SC，换成均值归一和可选停止的比率后已达 65.3%，再换精确中心是 66.6%。这组结果里，权重构造解释了大部分提升。精确性指规定条件下的中心恒等式，实际 top-k 仍有近似。<a href="https://arxiv.org/pdf/2612.02448#page=15">表 3</a></p></details>
+
+<p>以 GSPO 为例，单独使用时，平均评估准确率是 24.5%。加普通 SC 后是 60.1%，换成 SeqSC 后是 72.8%。不过，SeqSC 同时改变了比率的计算方式和中心化方式。要知道各自贡献多少，还得看把它们分开测试的结果。</p>
+<details open><summary>把两项改动拆开，大部分提升来自哪里？</summary>
+<p>在 0.6B 模型、权重噪声 σ = 0.01 的一组实验中，GSPO 的最终评估准确率中位数为 7.1%，加普通 SC 后是 15.0%。保留普通 SC，只改变比率的归一化和停止规则，准确率就达到了 65.3%。最后换成精确的序列中心，才从 65.3% 变成 66.6%。这组实验中，大部分提升来自权重规则的改变。<a href="https://arxiv.org/pdf/2612.02448#page=15">SeqSC 表 3</a></p></details>
+<p>还有两点值得留意。首先，平均成绩更好，个别设置下仍可能更差。0.6B 模型使用 INT8 时，TOPR + SC 的准确率为 72.0%，TOPR + SeqSC 为 64.2%。其次，某些运行中几乎所有样本的权重都很小，训练会停滞，却没有触发崩溃判据。图中可切换到“崩溃率”，对照这两种指标。</p>
+<p class="minor">本研究把最后 5% 训练步的平滑准确率均值低于峰值一半的情况记为崩溃。30B 模型出现整批无解也记为崩溃。下一篇论文用的是另一套判据。</p>
 </section>
 
-<section id="distance" data-nav="异步训练边界">
-<h2>校正了漂移，为什么小批量仍会崩？</h2>
-<p class="source">2026.12.14　Liu、Fang、Agarwal · <a href="https://arxiv.org/abs/2612.21267">Drift and Distance ↗</a></p>
-<p>这篇研究把两个变量分开。漂移描述奖励基线如何推着模型更新，距离描述训练器离生成数据的策略有多远。即使每一步都消掉前者，梯度噪声和有用的学习信号也都能增大后者。</p>
-<p>作者固定一次采样时的权重，把生成结果分成 N 批，按顺序做 N 次 SGD，模拟异步过期。末批最大滞后为 N − 1。一次同步间隔 64 批，在这里记作最大滞后 63。批量 B 按<strong>每次优化的回答数</strong>计，不能直接与提示词数量或真实服务的并发数互换。</p>
+<section id="distance" data-nav="异步训练">
+<h2>去掉了漂移，训练为什么还会崩溃？</h2>
+<p class="source">Liu、Fang、Agarwal · <a href="https://arxiv.org/abs/2612.21267">Drift and Distance ↗</a> · 2026 年 12 月</p>
+<p>回到最开始的加法题。按 q 生成 10 个答案，平均有 2 个 A。可如果某一批碰巧有 3 个 A，哪怕两个答案同分，SC 仍然会给出 +0.1 的更新。下一批可能又碰巧只有 1 个 A。每个小批次都有这种随机波动。</p>
+<p>现在假设生成端一次写好很多回答，训练端把这些回答分成 64 批，依次更新模型。在最后一批到来前，训练端已经更新了 63 次，数据还来自最初的生成策略。逐步累积的随机波动，以及模型真正学到的东西，都可能让它离生成数据时的策略越来越远。</p>
+<p><strong>漂移</strong>问的是，给每个答案同样的奖励，会不会让平均梯度偏向某个方向。<strong>策略距离</strong>问的是，现在两套模型给同一个前缀算出的概率相差多少。即使第一项被消掉，第二项仍可能增长。这正是《Drift and Distance》要区分的两个问题。</p>
+<h3>同一种方法换三个随机种子，会发生什么？</h3>
+<p>下面用 B 表示每次更新用到的回答数。最大滞后 63，表示最后一批回答对应的模型已经落后 63 次更新。先看 B = 32 的第一行，再换到 B = 64。表中的“完成”只说明训练跑到了预定终点。</p>
 <div class="panel empirical">
-<div class="toolbar"><b>只看 SC，会得到几种结论？</b><select id="setting" aria-label="选择异步实验"><option>0.8B · 滞后 15 · B=64</option><option selected>0.8B · 滞后 63 · B=32</option><option>0.8B · 滞后 63 · B=64</option><option>4B · 滞后 15 · B=16</option></select></div>
-<div id="seeds"><div tabindex="0" class="table-scroll"><table><caption>记录崩溃步数，完成仅表示运行到终点</caption><thead><tr><th>方法</th><th>种子 1</th><th>种子 2</th><th>种子 3</th><th>崩溃</th></tr></thead><tbody><tr><th scope="row">SC</th><td class="hot">第 448 步</td><td>完成</td><td class="hot">第 64 步</td><td><b>2/3</b></td></tr><tr><th scope="row">SC + TIS</th><td class="hot">第 384 步</td><td class="hot">第 192 步</td><td class="hot">第 128 步</td><td><b>3/3</b></td></tr><tr><th scope="row">SC + MIS</th><td>完成</td><td class="hot">第 384 步</td><td>完成</td><td><b>1/3</b></td></tr><tr><th scope="row">SC + TIS + top-p</th><td>完成</td><td>完成</td><td>完成</td><td><b>0/3</b></td></tr><tr><th scope="row">TIS</th><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td class="hot">第 128 步</td><td><b>3/3</b></td></tr><tr><th scope="row">MIS</th><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td><b>3/3</b></td></tr></tbody></table></div></div>
-<div class="result" id="seedmsg" aria-live="polite">SC 的 3 次训练里有 2 次崩溃，另一次训练奖励从最佳 60% 退到终点 8%。SC + TIS 三次均崩溃，加入 top-p 与掩码回放后这三次完成。</div>
-<p class="minor">Qwen3.5‑0.8B‑Base / GSM8K，学习率 0.03，或 Qwen3.5‑4B‑Base / DAPO‑Math‑17k，学习率 0.033。SGD，每题 8 条，vLLM 记录 top-32，生成最长 4,096。崩溃指首次整轮奖励低于 1%。空缺的对照没有填零。<a href="https://arxiv.org/pdf/2612.21267#page=5">表 1</a> · <a href="https://arxiv.org/pdf/2612.21267#page=21">附录表 6–7</a></p>
+<div class="toolbar"><b>各次训练在哪一步崩溃？</b><select id="setting" aria-label="选择异步实验"><option>0.8B · 滞后 15 · B=64</option><option selected>0.8B · 滞后 63 · B=32</option><option>0.8B · 滞后 63 · B=64</option><option>4B · 滞后 15 · B=16</option></select></div>
+<div id="seeds"><div tabindex="0" class="table-scroll"><table><caption>首次崩溃的训练步数，或是否完成训练</caption><thead><tr><th>方法</th><th>种子 1</th><th>种子 2</th><th>种子 3</th><th>崩溃</th></tr></thead><tbody><tr><th scope="row">SC</th><td class="hot">第 448 步</td><td>完成</td><td class="hot">第 64 步</td><td><b>2/3</b></td></tr><tr><th scope="row">SC + TIS</th><td class="hot">第 384 步</td><td class="hot">第 192 步</td><td class="hot">第 128 步</td><td><b>3/3</b></td></tr><tr><th scope="row">SC + MIS</th><td>完成</td><td class="hot">第 384 步</td><td>完成</td><td><b>1/3</b></td></tr><tr><th scope="row">SC + TIS + top-p</th><td>完成</td><td>完成</td><td>完成</td><td><b>0/3</b></td></tr><tr><th scope="row">TIS</th><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td class="hot">第 128 步</td><td><b>3/3</b></td></tr><tr><th scope="row">MIS</th><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td class="hot">第 64 步</td><td><b>3/3</b></td></tr></tbody></table></div></div>
+<div class="result" id="seedmsg" aria-live="polite">SC 的 3 次训练里有 2 次崩溃，另一次训练奖励从最高的 60% 降至结束时的 8%。SC + TIS 三次均崩溃，加入 top-p 与掩码回放后这三次完成。</div>
+<p class="minor">Qwen3.5‑0.8B‑Base / GSM8K，学习率 0.03，或 Qwen3.5‑4B‑Base / DAPO‑Math‑17k，学习率 0.033。SGD，每题 8 条，vLLM 记录 top-32，生成最长 4,096。作者把一整轮生成的平均奖励首次低于 1% 记作崩溃。这里只列出所选设置下的部分对照。<a href="https://arxiv.org/pdf/2612.21267#page=5">表 1</a> · <a href="https://arxiv.org/pdf/2612.21267#page=21">附录表 6–7</a></p>
 </div>
-<h3>大批量消除了哪部分距离？</h3>
+
+<h3>为什么增大批量有时有效，有时不够？</h3>
+<p>把生成端策略记作 q，把同步后经过 k 次更新的训练策略记作 p<sub>k</sub>。作者用 KL 散度表示两者的差距。在两者还比较接近、各步的噪声近似不相关、平均梯度也没有剧烈变化时，可以得到下面的近似式。</p>
 <div class="eqn">D<sub>KL</sub>(q ∥ p<sub>k</sub>) ≈ c<sub>噪声</sub> η² k / B + c<sub>信号</sub> η² k²</div>
-<p>这是靠近采样策略、各步噪声近似不相关且平均梯度变化较小时的局部近似。η 是学习率，k 是同步后更新步数。固定其他条件，B 从 16 提到 128，噪声项约缩至 1/8，信号项不变。若信号项已占主导，缩短同步间隔更直接。增加 B 还会在相同步数下消耗更多样本。<a class="cite" href="https://arxiv.org/pdf/2612.21267#page=8">式 (5) 与表 3</a></p>
-<p>4B、最大滞后 15 时，B = 128 的 SC 在 AIME 2024 / 2025 上平均 36.9%，SC + TIS 为 34.1%，SC + MIS 为 37.0%，on-policy 为 33.8%。每种方法只有一个训练种子，每题 16 次采样，on-policy 跑 160 步，其余 320 步。B = 16 时，加 β = 0.01 的 KL 惩罚避免了三次崩溃，报告的 AIME 平均仅 21.3%。其他小批量配置崩溃或退化，未做这组评估。<a class="cite" href="https://arxiv.org/pdf/2612.21267#page=7">表 2、图 7</a></p>
-<p class="note"><strong>注意 KL 的方向。</strong>这里的稳定化实验使用 D<sub>KL</sub>(q ∥ p)，RSC 的正则目标用 D<sub>KL</sub>(p ∥ q)。两者都以行为策略为参照，梯度和配方不同，β 不能直接照抄。</p>
+<p>η 是学习率，两个 c 是和具体模型、任务有关的系数。第一项来自随机波动。增加每批的样本数，随机误差更容易互相抵消。第二项来自连续多次朝相似方向学习。即使有足够多的样本，只要模型在进步，它就会离旧策略越来越远。</p>
+<p>例如，固定学习率和更新步数，把 B 从 16 增到 128，第一项约缩小到原来的八分之一，第二项不变。若第二项更大，缩短同步间隔可能更有效。按这个近似式，把 k 减半，第一项减半，第二项变成四分之一。这个推算只说明局部趋势，不能用来预测准确率。<a class="cite" href="https://arxiv.org/pdf/2612.21267#page=8">式 (5)、表 3</a></p>
+<details><summary>只统计是否崩溃，会漏掉哪些信息？</summary>
+<p>在 4B 模型、最大滞后 15、B = 16 的设置中，给 SC 加上 β = 0.01 的 KL 惩罚后，三次训练都跑完了。但最终训练奖励分别只有 37%、46%、27%，低于各自的峰值 60%、57%、62%。其中第一个种子在 AIME 2024 和 2025 上的平均成绩为 21.3%。</p>
+<p>B = 128 时，SC、SC + TIS、SC + MIS 和同步采样基线的 AIME 平均成绩分别为 36.9%、34.1%、37.0% 和 33.8%。这些结果各来自一个训练种子，每题采样 16 次。同步基线跑了 160 步，其他大批量方法跑了 320 步，所以不能把分差全部归因于算法。<a href="https://arxiv.org/pdf/2612.21267#page=7">表 2、图 7</a></p>
+</details>
+<p class="note"><strong>为什么两篇论文里 KL 的顺序不同？</strong>这里的实验用 D<sub>KL</sub>(q ∥ p)，RSC 用 D<sub>KL</sub>(p ∥ q)。前者按生成端的概率加权，后者按训练端的概率加权。两者的梯度不同，调好的 β 也不能直接照搬。</p>
 </section>
-<section id="use" data-nav="复现清单">
-<h2>在自己的训练任务上，先验证这四件事</h2>
-<p>下面是基于四篇研究整理的实验顺序，每次尽量只改变一项。对比时同时控制采样预算、优化步数和评估设置，无法同时固定时分别报告。</p>
+<section id="use" data-nav="复现与排查">
+<h2>在自己的训练任务里，先查哪一步？</h2>
+<p>如果你准备把 SC 接进现有训练代码，先做两个很小的测试。通过以后，再用真实生成的回答比较训练效果。这能把实现错误、概率估计误差和数据过旧这几个问题分开。</p>
 <ol class="steps">
-<li><b>对齐真实采样概率。</b> 记录模型版本、词表、温度、截断与掩码。若用了 temperature 或 top-p，核对服务端返回的是实际处理后的 logprob。采样分布对某个候选概率为零时，IS 不能凭空恢复它。先排查错位、重复归一化和失效的 action mask。</li>
-<li><b>做恒定奖励检查。</b> 在固定前缀上穷举小词表，令优势恒为 1，先绕过组内减均值。普通梯度的 logit 均值应是 q − p，精确 SC 应为零，top-k 版应为 q − q̂。再令 p = q，检查 SC 是否退化回普通更新。训练中用样本均值时要留出采样误差。</li>
-<li><b>分开测量漂移与距离。</b> 对比 PG、TIS、SC、TIS + SC，追踪版本差、每词 KL、极端比率、被裁剪比例、熵、有效样本和留出集成绩。若只在陈旧批次出问题，先试更频繁同步、减学习率或增批，再单独试 KL。记录墙钟和实际 token 预算。</li>
-<li><b>按失配来源决定下一组实验。</b> 量化主导时验证 top-k 的覆盖和尾部误差。多轮交互中比较 MC 中心与正则项。整段共享权重时，把更换比率和更换中心拆成两次消融。不要只看训练曲线是否平稳。</li>
+<li><b>先让每个答案都得 1 分。</b> 暂时关掉组内减均值，用上面的二选一例子穷举。沿 A 的 logit 方向，PG 应得到 −0.4，SC 应得到 0。再让 p 和 q 完全相同，两种方法对每条样本都应给出相同的梯度。如果值刚好差一个负号，检查自己打印的是损失梯度还是梯度上升方向。</li>
+<li><b>给两个奖励同时加 1 分。</b> 把 (1, 0) 改成 (2, 1)，SC 应该两次都是 +0.16。若同分测试通过，分差测试却始终输出 0，检查是否复用了生成词来估计均值。用 top-k 时，再对照完整词表检查残差 q − q̂。</li>
+<li><b>核对记录的概率究竟来自哪一步。</b> 检查词表、模型版本、位置偏移、温度和采样过滤。生成端若调过温度或使用了 top-p，要记录处理之后真正用于抽样的概率。训练中还要排除提示词、填充和环境观测，只让模型生成的动作参与损失。</li>
+<li><b>最后比较真实训练。</b> 在相同预算下比较 PG、TIS、SC、TIS + SC。把每批数据有多旧、每个 token 的 KL、最大比率、被截断的比例和留出集成绩放在一起看。如果只有旧数据出问题，再分别试更频繁同步、降低学习率、增加批量或引入 KL。一次只改一个因素。</li>
 </ol>
-<p><a href="https://verl.readthedocs.io/en/latest/algo/score_centering.html">verl 的 Score Centering 配方</a>给出了 sc、sc_tis、sc_mis 三个模式，示例用 RLOO、top-128 和 32K 上下文，与原论文的短序列设置不同。<a href="https://huggingface.co/docs/trl/main/en/async_grpo_trainer">TRL AsyncGRPOTrainer 文档</a>解释了何时需要 processed_logprobs。复现时请对照实际安装版本。</p>
+<p>可以参考 <a href="https://verl.readthedocs.io/en/latest/algo/score_centering.html">verl 的 SC 示例</a>，对照 <code>sc</code>、<code>sc_tis</code> 和 <code>sc_mis</code> 三种配置。使用 TRL 和 vLLM 时，<a href="https://huggingface.co/docs/trl/main/en/async_grpo_trainer">AsyncGRPOTrainer 文档</a>说明了哪些采样设置需要 <code>processed_logprobs</code>。参数名请以实际安装版本为准。</p>
+<p class="note">回到“4”和“四”。评分程序只关心算术，模型就不该从两种写法出现的频率学出偏好。评分程序额外奖励数字写法时，模型又应该学得到。<strong>把这两个场景放在一起看，就能分清 SC 去掉了什么，又保留了什么。</strong></p>
 </section>
 <section id="refs" data-nav="原文与代码">
 <h2>原文、实现与数据出处</h2>
-<p>调研截至 2026 年 12 月 18 日，以下四篇均按 arXiv v1 核对。图中实验数值来自作者报告。双词、尾部分布和存储量是教学算例及公式估算，本页未训练模型。</p>
+<p>本文依据以下四篇论文的 arXiv v1 版本，2026 年 12 月 22 日修订。加法题、购物场景、筛选回答和四词分布均为教学示例，存储量由公式估算。实验图表取自作者报告，本文只验证了算例与示例代码，未重新训练论文中的模型。</p>
 <div class="papers">
 <a href="https://arxiv.org/abs/2609.20807v1"><small>09.17 · Marek &amp; Ryabinin</small><b>Score Centering Stabilizes Off-policy Reinforcement Learning ↗</b><span>式 (3)–(12)，图 1–5，附录 A、B</span></a>
 <a href="https://arxiv.org/abs/2611.21791v1"><small>11.16 · Bai 等</small><b>Regularized Score Centering ↗</b><span>§3–6，表 1–2，附录 A.1–A.4</span></a>
@@ -593,23 +852,32 @@ function lab(){
  const g=[calc([1,1],false),calc([1,1],true),calc(ratio,false),calc(clip,false),calc(clip,true)];
  txt('qtext',Math.round(q*100)+'%');txt('ctext',signed(c));
  markPreset(examples.findIndex(([n,v,d])=>n===Math.round(q*100)&&c===v&&d===delta));
- $('tokens').innerHTML=['A','B'].map((t,i)=>'<tr><th scope="row">'+t+'</th>'+[fmt(Q[i]),signed(R[i]),signed(S[i]),signed(S[i]-mu),fmt(ratio[i],3)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ $('tokens').innerHTML=['A「4」','B「四」'].map((t,i)=>'<tr><th scope="row">'+t+'</th>'+[fmt(Q[i]),signed(R[i]),signed(S[i]),signed(S[i]-mu),fmt(ratio[i],3)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ $('pairsummary').innerHTML=Q.map((prob,i)=>'<div><b>'+['A「4」','B「四」'][i]+'</b><span>出现概率 '+fmt(prob*100)+'%</span><strong>奖励 '+signed(R[i])+'</strong></div>').join('');
  const lim=Math.max(.25,Math.ceil(Math.max(...g.map(Math.abs))*4)/4);
  $('methods').innerHTML=g.map((v,i)=>{
    const w=Math.abs(v)/lim*50;
    return '<div class="method"><b>'+names[i]+'</b><div class="bipolar"><i class="'+(v<0?'minus':'plus')+'" style="width:'+w+'%;left:'+(v<0?50-w:50)+'%"></i></div><strong>'+signed(v)+'</strong></div>';
  }).join('')+'<div class="ticks"><span>−'+lim+'</span><span>0</span><span>+'+lim+'</span></div>';
  const drift=E(i=>R[i])*mu;
- let result='普通更新 '+signed(g[0])+'，其中漂移 '+signed(drift)+'。SC 保留的信号为 '+signed(g[1])+'。';
- if(Math.abs(mu)<1e-10)result+=' 两个分布重合，五种方法一致。';
- else if(delta===0)result+=' 两个词奖励相同，SC 和未截断 IS 的期望更新均为 0。';
- else if(g[0]*g[1]<-1e-9)result+=' 漂移大到足以让普通更新指向奖励较低的词。';
- else if(round(g[0])===0)result+=' 普通更新中，漂移与信号恰好抵消。';
- else result+=' 移动共同奖励，观察哪些更新保持不变。';
- if(Math.max(...ratio)>10)result+=' 罕见词的单次 IS 权重达到 '+fmt(Math.max(...ratio),2)+'，均值无法反映单批的波动。';
+ let result='PG 的平均更新为 '+signed(g[0])+'，去掉其中的漂移（'+signed(drift)+'），SC 得到 '+signed(g[1])+'。';
+ if(Math.abs(mu)<1e-10)result+=' 生成和训练用的概率相同，五种方法给出相同的结果。';
+ else if(delta===0)result+=c===0?' 奖励全为 0，所有方法都没有更新。':' 两个答案同分，SC 的正负贡献刚好抵消。';
+ else if(g[0]*g[1]<-1e-9)result+=' '+(delta>0?'A':'B')+' 的奖励更高，PG 却鼓励模型选 '+(delta>0?'B':'A')+'。试着把基础奖励调到 0。';
+ else if(round(g[0])===0)result+=' 两个答案的奖励不同，但漂移恰好抵消了分差的作用。';
+ else result+=' SC 鼓励模型多选 '+(delta>0?'A':'B')+'。调整基础奖励时，SC 的平均更新保持不变。';
+ if(Math.max(...ratio)>10)result+=' 每抽到一次 '+(q<.6?'A':'B')+'，完整 IS 的权重就高达 '+fmt(Math.max(...ratio),2)+'，所以小批量结果可能波动很大。';
  txt('labresult',result);
- const terms=(v,u)=>fmt(Q[0])+' × ('+fmt(v)+') + '+fmt(Q[1])+' × ('+fmt(u)+')';
- $('calc').innerHTML='<p>平均得分 s̄ = '+terms(S[0],S[1])+' = <b>'+signed(mu)+'</b></p><p>PG = '+terms(R[0]*S[0],R[1]*S[1])+' = <b>'+signed(g[0])+'</b></p><p>SC = '+terms(R[0]*(S[0]-mu),R[1]*(S[1]-mu))+' = <b>'+signed(g[1])+'</b></p><small>括号内分别为各词的得分或奖励乘得分。条形刻度 ±'+lim+'。</small>';
+ const factor=v=>v<0?'('+fmt(v)+')':fmt(v);
+ const term=(i,s,weighted)=>[fmt(Q[i]),...(weighted?[factor(R[i])]:[]),factor(s)].join(' × ');
+ const sum=(values,reward=false)=>values.map((v,i)=>term(i,v,reward)).join(' + ');
+ const lines=[
+ ['先算 score 的均值', sum(S),mu],
+ ['PG 用原始 score 乘奖励',sum(S,true),g[0]],
+ ['SC 用减过均值的 score 乘奖励',sum(S.map(v=>v-mu),true),g[1]],
+ ['用分差复核 SC',fmt(q)+' × '+fmt(1-q)+' × '+factor(delta),g[1]]
+ ];
+ $('calc').innerHTML=lines.map(([label,expr,v])=>'<div><small>'+label+'</small><span>'+expr+' = <b>'+signed(v)+'</b></span></div>').join('');
 }
 const markPreset=choose('preset',i=>{const [a,b,d]=examples[i];$('q').value=a;$('c').value=b;$('gap').value=d;lab()},null);
 for(const id of ['q','c','gap'])$(id).oninput=lab;
@@ -623,7 +891,7 @@ function tail(){
  const row=(v,j)=>'<div class="micro"><span>'+(j?'q̂':'q')+'</span><div class="rail"><i class="'+(j?'plus':'slate')+'" style="width:'+100*v+'%"></i></div><b>'+pc(v)+'</b></div>';
  $('tailplot').innerHTML=q.map((v,i)=>'<div class="tailrow"><div><b>'+'ABCD'[i]+' · '+(i<n?'头部':'尾部')+'</b><small>p = '+pc(p[i])+'</small></div><div>'+row(v,0)+row(est[i],1)+'</div></div>').join('');
  const tv=sum(est.map((v,i)=>Math.abs(v-q[i])))/2;
- txt('residual',(n===4?'已记录全部概率，无需用到 ρ。':'尾部比例 ρ = '+fmt(rho)+'。')+' 重建误差 TV = '+fmt(tv)+'（概率绝对差之和的一半）。'+(tv<1e-9?'本例可精确重建。':'D 的残余梯度为 '+signed(q[3]-est[3])+'。'));
+ txt('residual',(n===4?'已记录全部概率，无需用到 ρ。':'尾部比例 ρ = '+fmt(rho)+'。')+' 总变差距离 TV = '+fmt(tv)+'（概率绝对差之和的一半）。'+(tv<1e-9?'本例可精确重建。':'D 的平均梯度还剩 '+signed(q[3]-est[3])+'。'));
 }
 $('topk').onchange=tail;tail();
 function bar(name,v,val,tone='plus',max=100){
@@ -631,9 +899,9 @@ function bar(name,v,val,tone='plus',max=100){
  return '<div class="barrow"><span>'+name+'</span><div class="'+(mark?'rail':'blank')+'">'+mark+'</div><b>'+val+'</b></div>';
 }
 const prec=[
- {rule:'FP8 权重与激活，FP8 KV',scores:[58,null,null],note:'普通 PG 即可稳定训练，作者未在正文逐一列出 TIS 与 SC 的终点数值。轻度失配下，不能据此断言 SC 一定更好。'},
+ {rule:'FP8 权重与激活，FP8 KV',scores:[58,null,null],note:'作者没有在正文中列出 TIS 和 SC 各自的最终准确率。这一组里，普通 PG 就能稳定训练。'},
  {rule:'FP8 权重与激活，FP4 KV',scores:[null,51,52],note:'PG 在 200 步内崩溃，MIS 训练后期崩溃。SC 和 TIS 均稳定，两个报告值仅差 1 个百分点。'},
- {rule:'INT8 权重与激活，INT4 KV',scores:[null,12,30],note:'SC 达到 30%，TIS 为 12%，其余参评方法终值均低于 5%。本图不把上界当成精确值。'}
+ {rule:'INT8 权重与激活，INT4 KV',scores:[null,12,30],note:'SC 的训练准确率为 30%，TIS 为 12%，其余参评方法最终都低于 5%。'}
 ];
 choose('precision',i=>{
  const item=prec[i];
@@ -656,14 +924,14 @@ function agent(){
  txt('taskunit',unit+' · 条形刻度 0–'+max+' · 均值 ± 标准差');
  $('rscplot').innerHTML=arr.map(([v,d],j)=>bar(labels[j],v,v.toFixed(2)+' ± '+d.toFixed(2),j<4?'slate':j<6?'teal':'plus',max)).join('');
  const diff=arr[7][0]-arr[5][0];
- txt('rscmsg','同用 TIS 时，RSC 相对 SC 的均值差为 '+signed(diff)+(i<4?' 个百分点。':' 分。')+'这里只比较同一任务，不把不同量纲的分数相加。');
+ txt('rscmsg','同样使用 TIS 时，加上 KL 后，平均成绩变化了 '+signed(diff)+(i<4?' 个百分点。':' 分。')+'各项任务的评分规则不同，适合在同一任务内比较。');
 }
 $('task').onchange=agent;agent();
 const seq=[[[60,57.3,71.9],[24.5,60.1,72.8],[30.6,66.8,73.4]],[[5.1,3.1,3.1],[66,9.3,.7],[54,2.8,2.1]]];
 choose('metric',i=>{
  txt('sequnit',i?'合并崩溃率（%，越低越好） · 刻度 0–100%':'留出集最终准确率（%，越高越好） · 刻度 0–100%');
  $('seqplot').innerHTML=seq[i].map((row,j)=>'<div class="seqgroup"><b>'+['Seq-TIS','GSPO','TOPR'][j]+'</b><div>'+row.map((v,k)=>bar(['原方法','+ SC','+ SeqSC'][k],v,v.toFixed(1)+'%',['slate','teal','plus'][k])).join('')+'</div></div>').join('');
- txt('seqmsg',i?'GSPO 从 9.3% 降至 0.7%。Seq-TIS 的两种中心化方案崩溃率均为 3.1%，但准确率差 14.6 个百分点。':'相对单词 SC，SeqSC 在 Seq-TIS、GSPO、TOPR 上的平均增幅分别为 '+seq[i].map(r=>fmt(r[2]-r[1],1)).join('、')+' 个百分点。');
+ txt('seqmsg',i?'GSPO 从 9.3% 降至 0.7%。Seq-TIS 的两种中心化方案崩溃率均为 3.1%，但准确率差 14.6 个百分点。':'相对普通 SC，SeqSC 在 Seq-TIS、GSPO、TOPR 上的平均增幅分别为 '+seq[i].map(r=>fmt(r[2]-r[1],1)).join('、')+' 个百分点。');
 },0);
 // Drift and Distance: do not pool the single example in Table 1 with multi-seed Tables 6–7.
 const cases=[
@@ -675,10 +943,10 @@ const cases=[
 function seeds(){
  const i=$('setting').selectedIndex;
  const head=i?'<th>种子 1</th><th>种子 2</th><th>种子 3</th><th>崩溃</th>':'<th>单次运行结果</th>';
- $('seeds').innerHTML='<div tabindex="0" class="table-scroll"><table><caption>记录崩溃步数，完成仅表示运行到终点</caption><thead><tr><th>方法</th>'+head+'</tr></thead><tbody>'+cases[i].map(([name,...runs])=>'<tr><th scope="row">'+name+'</th>'+runs.map(n=>n?'<td class="hot">第 '+n+' 步</td>':'<td>完成</td>').join('')+(i?'<td><b>'+runs.filter(Boolean).length+'/3</b></td>':'')+'</tr>').join('')+'</tbody></table></div>';
+ $('seeds').innerHTML='<div tabindex="0" class="table-scroll"><table><caption>首次崩溃的训练步数，或是否完成训练</caption><thead><tr><th>方法</th>'+head+'</tr></thead><tbody>'+cases[i].map(([name,...runs])=>'<tr><th scope="row">'+name+'</th>'+runs.map(n=>n?'<td class="hot">第 '+n+' 步</td>':'<td>完成</td>').join('')+(i?'<td><b>'+runs.filter(Boolean).length+'/3</b></td>':'')+'</tr>').join('')+'</tbody></table></div>';
  txt('seedmsg',[
- '这一轮 SC 即可训练到结束。完整 IS 的加权均值本来为零，加 SC 后仍在第 416 步因极端权重崩溃。此文 MIS 区间为 [0.2, 5]。',
- 'SC 的 3 次训练里有 2 次崩溃，另一次训练奖励从最佳 60% 退到终点 8%。SC + TIS 三次均崩溃，加入 top-p 与掩码回放后这三次完成。',
+ '这一次运行中，SC 训练到了终点。完整 IS 的加权均值本来为零，加 SC 后仍在第 416 步因极端权重崩溃。此文 MIS 区间为 [0.2, 5]。',
+ 'SC 的 3 次训练里有 2 次崩溃，另一次训练奖励从最高的 60% 降至结束时的 8%。SC + TIS 三次均崩溃，加入 top-p 与掩码回放后这三次完成。',
  '增加批量后，SC + TIS 的崩溃数从 3/3 变为 1/3，SC 仍有 2/3。样本数只有三次，不能用这些比例估计普遍风险。',
  'SC + KL 三次都完成，但最终训练奖励仅 37%、46%、27%，均低于各自峰值。完成训练与持续进步应分开判断。'
  ][i]);
