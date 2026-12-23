@@ -26,6 +26,7 @@ const shapes = {
   back: '<path d="M4 12h16M11 5l-7 7 7 7"/>',
   external: '<path d="M6 18 18 6M7 6h11v11"/>',
   'tech-report': '<path d="M14 2H5v20h14V7Zm0 0v6h5M8.5 12h7m-7 4h5"/>',
+  rl: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8m0-5v5h-5M21 12a9 9 0 0 1-15 6.7L3 16m0 5v-5h5M9 12l2 2 4-4"/>',
   training: '<path d="M2 13h4l4-10 4 18 4-11 2 3h2"/>',
   architecture: '<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
   infra: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1m-1 11h1"/>'
@@ -36,7 +37,8 @@ function icon(name) {
 function escapeText(value) {
   return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 }
-function category(paper) { return paper.id.split('/')[0]; }
+function category(paper) { return paper.category || paper.id.split('/')[0]; }
+function categoryLabel(key) { return key === 'rl' ? 'RL' : key; }
 function paperPath(paper) { return 'papers/' + paper.file.split('/').map(encodeURIComponent).join('/'); }
 function paperUrl(paper) { return paper.source || (paper.arxiv ? 'https://arxiv.org/abs/'+paper.arxiv : null); }
 const bookmarks = new Set(save.read('bookmarks', []));

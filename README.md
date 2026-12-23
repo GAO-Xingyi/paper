@@ -9,7 +9,8 @@
 | 目录 | 主题 |
 | --- | --- |
 | [papers/tech-report/](papers/tech-report/) | 技术报告 |
-| [papers/training/](papers/training/) | 训练、微调、强化学习与对齐 |
+| [papers/training/](papers/training/) | 训练、微调与对齐 |
+| [papers/rl/](papers/rl/) | [RL 强化学习](https://gao-xingyi.github.io/paper/?category=rl) |
 | [papers/architecture/](papers/architecture/) | 模型架构 |
 | [papers/infra/](papers/infra/) | 系统、推理与显存优化 |
 
@@ -23,7 +24,7 @@ git commit -m "Add new paper"
 git push
 ```
 
-GitHub Actions 会根据提交内容重新生成索引并部署到 Pages。删除或移动 HTML 后旧条目会自动消失。已有文章改名或移动后，旧网址及对应的本地收藏会失效。
+GitHub Actions 会根据提交内容重新生成索引并部署到 Pages。删除或移动 HTML 后旧条目会自动消失。已有文章改名或移动后，旧网址及对应的本地收藏会失效。只改变展示分类时，可保留文件路径并在 head 里加入 `<meta name="paper:category" content="rl">`。Score Centering 就采用这种方式，保留了原有的 training/score-centering 收藏标识。
 
 ## 标题、摘要和日期
 

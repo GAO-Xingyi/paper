@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAPO · 一道题做四遍，模型能从中学到什么？ | Paperlog</title>
+<meta name="citation_title" content="DAPO: An Open-Source LLM Reinforcement Learning System at Scale">
+<meta name="paper:short" content="DAPO">
+<meta name="description" content="从鸡兔同笼的四份答卷出发，手算组内优势和一次策略更新。再看 DAPO 怎样筛选题目、鼓励探索、处理长回答和截断。">
+<meta name="author" content="Qiying Yu et al.">
+<meta name="citation_publication_date" content="2025-03-18">
+<meta name="citation_arxiv_id" content="2503.14476">
+<meta name="keywords" content="RL, 强化学习, GRPO, PPO, RLVR, 长链推理, Decoupled Clip and Dynamic sAmpling Policy Optimization, Clip-Higher, 动态采样, Token-level Loss, Overlong Reward Shaping, Qwen2.5, AIME 2024, verl">
+<meta name="paper:source" content="https://arxiv.org/abs/2503.14476v2">
+<meta name="citation_pdf_url" content="https://arxiv.org/pdf/2503.14476v2">
+<meta name="paper:cover" content="assets/covers/dapo.svg">
+<script>
+try {
+  if (JSON.parse(localStorage.getItem("paperlog.theme")) === "dark")
+    document.documentElement.dataset.theme = "dark";
+} catch {}
+</script>
+<style>
+:root{color-scheme:light;--paper:#f5f6fa;--panel:#fff;--ink:#171e2f;--sub:#535f74;--line:#d8dfeb;--accent:#1548db;--wash:#e8eeff;--mono:ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=dark]{color-scheme:dark;--paper:#10141d;--panel:#191f2c;--ink:#ecf0f9;--sub:#b5bfd3;--line:#333e54;--accent:#98b6ff;--wash:#212e4f}
+*{box-sizing:border-box}
+html{scroll-padding-top:84px}
+body{background:var(--paper);color:var(--ink);font:16px/1.85 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;overflow-wrap:anywhere}
+a{color:var(--accent);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;accent-color:var(--accent);max-width:100%}
+button{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.3em .8em;cursor:pointer}
+button:is(:hover,[aria-pressed=true]){color:var(--accent);background:var(--wash)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1140px;padding:0 clamp(18px,4vw,52px);margin:auto}
+.topbar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.row,.byline{display:flex;align-items:center;gap:14px;font-size:.88rem}
+.row{min-height:62px;gap:8px}
+.row :first-child{font-weight:750;letter-spacing:-.02em;text-decoration:none;margin-right:auto}
+.byline{flex-wrap:wrap;color:var(--sub);gap:6px 18px}
+.hero{padding:clamp(40px,7vw,92px) 0 46px;border-bottom:1px solid var(--line)}
+.kicker,.toc,.byline time,output{font:600 .86rem/1.7 var(--mono);font-variant-numeric:tabular-nums}
+.kicker,output{color:var(--accent)}
+h1,h2,h3{line-height:1.35;text-wrap:balance;letter-spacing:-.025em;margin:0 0 .65em}
+h1{font-size:clamp(2rem,5vw,3.6rem);max-width:19em;margin:.3em 0}
+h2{font-size:clamp(1.45rem,3.2vw,2.1rem)}
+h3{margin-top:1.5em}
+.lede{font-size:clamp(1.05rem,2vw,1.28rem);color:var(--sub);max-width:38em;text-wrap:balance}
+.layout{display:grid;grid-template-columns:175px minmax(0,1fr);gap:clamp(22px,5vw,74px);align-items:start}
+.toc{position:sticky;top:90px;padding:10px 0;max-height:calc(100vh - 106px);overflow:auto}
+.toc a{display:block;color:var(--sub);border-left:2px solid var(--line);text-decoration:none;padding:8px 12px}
+.toc a:is(:hover,[aria-current]){border-color:var(--accent);color:var(--accent)}
+article>section{padding:clamp(32px,5vw,62px) 0;border-bottom:1px solid var(--line)}
+article>section::before{content:attr(data-label);display:block;color:var(--accent);font:600 .82rem/1.6 var(--mono);margin-bottom:10px}
+article>section>:last-child,.panel>:last-child{margin-bottom:0}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel,.note,.equation,.table-scroll{margin:1.25rem 0;padding:clamp(14px,3vw,26px);border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}
+.split>.panel{margin:0}
+.panel>:first-child{margin-top:0}
+.note{background:var(--wash);border:none;border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.table-scroll,.equation,pre{overflow-x:auto}
+.equation,code{font-family:var(--mono)}
+.equation{white-space:normal;text-wrap:balance;color:var(--accent);font-size:clamp(.875rem,3.6vw,1rem);padding:.85em 1em;overflow-wrap:normal}
+.table-scroll{padding:0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.94rem}
+th,td,caption{text-align:left;padding:10px 14px;white-space:nowrap}
+th,caption{background:var(--wash)}
+td{border-top:1px solid var(--line)}
+figure{margin:1.5em 0}
+svg,img,video{max-width:100%;height:auto}
+small,figcaption,footer{color:var(--sub);font-size:.88rem}
+footer{padding:2rem 0 4rem;display:flex;justify-content:space-between;gap:2rem}
+@media(max-width:820px){
+  .layout{display:block}
+  .toc{position:static;display:flex;flex-wrap:wrap;gap:.3rem;margin-top:14px}
+  .toc a{padding:4px 9px;border:none;text-decoration:underline}
+  .split{grid-template-columns:1fr}
+  .row{font-size:.8rem;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.topbar,.toc,button,footer{display:none}.layout{display:block}html:root{--paper:white;--panel:white;--ink:black;--sub:#333;--line:#ccc;--accent:#123265;--wash:#eee;color-scheme:light}.panel,figure,tr{break-inside:avoid}td,th,caption,.equation{white-space:normal}h2,h3{break-after:avoid}}
+:root{--orange:#b84219;--warm:#fff0e9;--mint:#def6f2;--teal:#00766b;--ink:#152039;--paper:#f7f9fd;--quiet:#edf1f8;--body:#2c3851}
+:root[data-theme=dark]{--orange:#ffad86;--warm:#422a24;--mint:#163d3a;--teal:#62ddcd;--quiet:#29344b;--body:#d1dbee}
+html{scroll-behavior:smooth}
+.wrap{max-width:1240px;padding-inline:clamp(22px,5vw,60px)}
+.row{min-height:66px}.row a{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:19px}
+.row a:before{content:"";width:24px;height:24px;display:block;background:repeating-linear-gradient(115deg,var(--accent) 0 4px,transparent 4px 7px);border-radius:50%}
+.row button{padding:4px 14px}
+.hero{display:grid;grid-template-columns:1.03fr 1fr;align-items:center;gap:5%;padding:54px 0 50px}
+.kicker{display:flex;gap:10px;align-items:center;font:600 14px system-ui;letter-spacing:.06em}
+.kicker i{width:27px;height:2px;background:var(--accent)}
+.kicker a,.actions a,.byline a,.papers a{text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font:750 clamp(65px,7vw,94px)/1.05 system-ui;letter-spacing:-.033em;margin:15px 0 14px -.055em}
+h1 span,.blue{color:var(--accent)}
+.question{font-size:clamp(19px,2.1vw,28px);font-weight:650;line-height:1.42;letter-spacing:-.035em;text-wrap:balance}
+.lede{font-size:17px;line-height:1.9;max-width:28em;margin:16px 0;text-wrap:pretty}
+.byline{font-size:13px;gap:4px 14px}.byline time{font-size:12px;font-weight:500}
+.actions,.toolbar,.choices,.samplerbuttons,.checks,.legend,.total{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.actions{gap:22px;margin-top:26px;font-size:15px;font-weight:550}
+.try{background:var(--accent);color:var(--panel);border-radius:9px;padding:9px 17px}.try b{margin-left:12px}
+.quiz{margin:0;padding:clamp(20px,2.3vw,31px);background:var(--panel);border:1px solid var(--line);border-radius:19px;box-shadow:0 12px 30px #162a5707}
+.tagline{display:flex;justify-content:space-between;align-items:center;color:var(--accent);font-weight:650}.tagline small{font-weight:400;font-size:13px}
+.zoo{display:block;width:100%;margin:15px 0 4px}
+.puzzle{font-size:clamp(17px,1.4vw,20px);font-weight:620;line-height:1.7}
+.quizrows{margin:16px 0 11px;padding-top:10px;border-top:1px solid var(--line)}
+.quizrows>div{display:grid;grid-template-columns:22px 8em 1fr 5em;align-items:center;gap:8px;font-size:14px;padding:4px 0;--tone:var(--accent)}
+.quizrows>div:nth-child(n+3){--tone:var(--orange)}
+.quizrows strong{text-align:right;color:var(--tone)}
+.quizrows b{font:600 15px var(--mono);color:var(--tone)}
+.quizrows i,.track,.stack{position:relative;display:block;border-radius:4px;height:12px;background:var(--quiet);overflow:hidden}
+.quizrows i:before{content:"";display:block;width:var(--w);height:100%;background:repeating-linear-gradient(90deg,var(--tone) 0 7px,transparent 7px 9px)}
+.quiz figcaption{font-size:13px}
+.layout{grid-template-columns:185px minmax(0,1fr);gap:clamp(26px,5vw,68px)}
+.toc{padding-top:32px}
+.toc a{font:500 14px/1.7 system-ui;padding:9px 12px}.toc a[aria-current]{border-left:3px solid var(--accent);padding-left:10px;font-weight:630}
+article>section{padding:48px 0}
+article p,article li{color:var(--body);line-height:1.95;margin:14px 0;text-wrap:pretty}
+article>section>p{max-width:49em}
+article strong,article p b,article li b{color:var(--ink)}
+h2{font-size:clamp(23px,2.45vw,31px)}
+h3{font-size:20px;letter-spacing:0;margin-top:1.85em}
+.minor,.cite,details p,caption{font-size:14px}.minor{color:var(--sub)}
+.cite{margin-left:4px;white-space:normal}
+.answers,.route,.papers{margin:22px 0;border-block:1px solid var(--line)}
+.answers>div,.route>a,.papers>a{display:grid;align-items:center;grid-template-columns:36px 1fr auto;gap:19px;padding:16px 4px;color:var(--body);font-size:15px;line-height:1.85}
+.answers>div+div,.route a+a,.papers a+a,.sample+.sample{border-top:1px solid var(--line)}
+.answers>div{--tone:var(--accent);--badge:var(--wash)}
+.answers>div:nth-child(n+3){--tone:var(--orange);--badge:var(--warm)}
+.answers>div>b{display:grid;place-items:center;width:34px;height:34px;color:var(--tone);background:var(--badge);border-radius:50%;font:600 16px var(--mono)}
+.answers>div>span{font:500 12px/1.9 var(--mono);text-align:right;color:var(--sub)}
+.answers em{display:block;color:var(--tone);font:600 14px/1.9 system-ui}
+.route>a{padding:13px 4px;text-decoration:none}.route b,.route strong{color:var(--accent)}
+.route b{font-family:var(--mono)}.route strong{font-size:14px}.route a:hover span{text-decoration:underline}
+.math{padding:19px 12px;text-align:center;font:italic clamp(18px,2vw,22px)/1.9 Georgia,"Times New Roman",serif;background:var(--panel);border-block:1px solid var(--line);margin:22px 0;font-variant-numeric:tabular-nums;text-wrap:balance}
+.math small{font:400 14px/1.75 system-ui;display:block;margin-top:9px}
+.frac{display:inline-grid;vertical-align:middle;line-height:1.55;margin:0 6px}
+.frac span:first-child{border-bottom:1px solid currentColor}
+sub,sup{font-size:.7em;line-height:0}
+.pair,.comparegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}
+.pair>div,.comparegrid>div{background:var(--panel);padding:19px;border:1px solid var(--line);border-radius:12px}
+.pair b,.total b{display:block;font:600 clamp(16px,1.35vw,20px)/1.75 var(--mono);color:var(--accent);margin-top:4px}
+.pair>div:nth-child(2) b{color:var(--orange)}.pair p,.comparegrid p{font-size:15px;margin:6px 0 0}
+.comparegrid h3{margin:0}.comparegrid a{display:inline-block;font-size:14px;margin-top:16px;font-weight:560}
+details{margin:16px 0;border:1px solid var(--line);border-radius:10px;padding:13px 18px}
+summary{cursor:pointer;font-weight:600;font-size:15px}
+details[open] summary{color:var(--accent)}details p:last-child{margin-bottom:0}
+pre{background:var(--quiet);border-radius:10px;padding:16px;font:13px/1.8 var(--mono)}code{font-size:.95em}
+.table-scroll{border-radius:10px}td,th{padding:9px 13px;font-size:14px}caption{white-space:normal;font-size:14px;line-height:1.65;color:var(--accent)}th[scope=row]{background:none}
+.toolbar{justify-content:space-between;gap:8px}.toolbar>b{font-size:18px;line-height:1.55}
+.panel{font-variant-numeric:tabular-nums}
+.panel button,select{padding:6px 13px;font-size:14px;line-height:1.6}
+button:disabled{cursor:default;opacity:.48}
+select{border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink)}
+.panel label{font-size:14px}
+.choices{gap:6px}
+.choices button[aria-pressed=true],button.primary{color:var(--panel);background:var(--accent);border-color:var(--accent)}
+.readout{background:var(--wash);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:12px 16px;font-size:15px;line-height:1.8;margin-top:17px}
+.gradehead,.grow{display:grid;grid-template-columns:1.1fr 1fr 1.2fr 1fr;align-items:center;text-align:center;padding:8px 0;gap:4px;font:500 15px var(--mono)}
+.gradehead{font:500 14px system-ui;color:var(--sub);margin-top:15px}
+.grow{border-top:1px solid var(--line)}
+.pos{--tone:var(--accent);--bg:var(--wash)}.neg{--tone:var(--orange);--bg:var(--warm)}
+.grow button,.sample b{color:var(--tone);background:var(--bg);font-weight:600;border-color:transparent}.grow button{max-width:94px;width:100%;justify-self:center}
+.grow b{color:var(--tone)}
+#sampleRows{margin-top:14px}.sample{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:10px;padding:10px 0;font-size:14px}
+.sample>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sample b{text-align:center;border-radius:5px;padding:3px 0}
+.sample strong{text-align:right;font-weight:550}
+.samplerbuttons,.checks{margin-top:16px}
+.slider{display:block;margin:19px 0 13px}.slider output{float:right}.slider input{display:block;width:100%;height:24px;cursor:pointer;margin:9px 0}
+.stack{display:flex;height:22px}.stack i,.legend span:before{background:var(--accent)}
+.stack i:nth-child(2),.legend span:nth-child(2):before{background:var(--teal)}.stack i:nth-child(3),.legend span:nth-child(3):before{background:var(--orange)}.stack i:nth-child(4),.legend span:nth-child(4):before{background:#8964cf}
+.legend{font-size:13px;gap:7px 20px;color:var(--body);margin:12px 0}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.linekey span:first-child:before{background:none;border-top:3px dashed var(--orange);width:20px;height:2px}
+.linekey span:last-child:before{background:var(--accent);height:3px;width:20px;vertical-align:middle}
+.chart{display:block;max-width:580px;width:100%;margin:12px auto;font:500 14px system-ui}
+#weights p{font-size:15px;font-weight:600;margin-bottom:6px}
+.checks{gap:8px 25px}.checks input{margin:0 5px 0 0;width:16px;height:16px;vertical-align:-3px}
+.total{justify-content:space-evenly;text-align:center;gap:18px}.total b{font-size:21px}
+.steps{list-style:none;padding:0;counter-reset:num}.steps li{padding:6px 0 6px 45px;counter-increment:num;position:relative;margin:5px 0}.steps li:before{content:counter(num);position:absolute;left:0;top:6px;border-radius:50%;font:600 14px/30px var(--mono);background:var(--wash);color:var(--accent);width:30px;text-align:center}
+.pipeline>div{display:grid;grid-template-columns:170px 1fr;gap:12px;position:relative;padding:0 0 20px;font-size:15px;color:var(--body)}
+.pipeline b{color:var(--accent)}.pipeline>div:not(:last-of-type):after{content:"↓";position:absolute;bottom:-1px;left:4px;color:var(--sub)}.pipeline figcaption{border-top:1px solid var(--line);padding-top:13px}
+#expPlot button,.outside{display:grid;grid-template-columns:9em minmax(0,1fr) 3em;align-items:center;gap:13px;width:100%;padding:10px 9px;text-align:left;border:0;font-size:14px;line-height:1.6}
+#expPlot b{text-align:right;font-family:var(--mono)}
+.track i{display:block;height:100%;background:var(--accent);border-radius:4px}
+#expPlot [aria-pressed=true] .track{background:var(--panel)}
+.outside{border-top:1px solid var(--line);margin-top:9px;color:var(--sub)}.outside i{background:#8391aa}
+.papers>a{grid-template-columns:150px 1fr;gap:4px 14px;line-height:1.65}.papers a span{grid-column:2;font-size:13px;color:var(--sub)}.papers a:hover b{color:var(--accent)}
+footer a{flex-shrink:0}
+@media(max-width:1060px){
+.wrap{padding-inline:4%}.layout{grid-template-columns:155px minmax(0,1fr);gap:28px}.toc a{font-size:13px;padding-inline:9px}.toc a[aria-current]{padding-left:7px}
+.hero{gap:3%}.lede{font-size:16px}.quizrows>div{grid-template-columns:16px 7.6em 1fr 4.8em;font-size:13px}.actions{gap:14px;font-size:14px}
+}
+@media(max-width:820px){
+.hero{padding-block:34px}.byline{font-size:12px}.quiz{padding:15px}.quizrows>div{grid-template-columns:14px 7.3em 1fr 4em;font-size:12px;gap:5px}.quiz figcaption{font-size:12px}
+.layout{display:block}.toc{padding:4px 0 18px;border-bottom:1px solid var(--line)}
+.toc a,.toc a[aria-current]{border:0;background:var(--quiet);border-radius:6px;padding:6px 9px;text-decoration:none}
+.toc a[aria-current]{background:var(--wash)}
+article>section{padding:35px 0}
+}
+@media(max-width:700px){
+.wrap{padding-inline:5%}.row{min-height:56px}.row a{font-size:16px}.row a:before{width:19px;height:19px}.row button{font-size:13px;padding-inline:10px}
+.hero{grid-template-columns:1fr;gap:24px;padding-block:28px}.quiz{width:100%;max-width:480px;justify-self:center;padding:16px}.zoo{margin-top:10px}
+h1{font-size:clamp(54px,14vw,72px);margin:10px 0}.question{font-size:clamp(17px,4.65vw,22px)}
+.lede{margin:12px 0}.actions{margin-top:16px;gap:13px;font-size:13px}.try{padding:8px 10px}.try b{margin-left:5px}
+.toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.toc a,.toc a[aria-current]{text-align:center;padding:6px 2px;font-size:13px}
+article p,article li{font-size:15px}.answers>div{grid-template-columns:27px 1fr;gap:5px 10px;align-items:start}
+.answers>div>b{width:25px;height:25px;font-size:13px}
+.answers>div>span{grid-column:2;display:flex;gap:16px;align-items:center}
+.route>a{grid-template-columns:23px 1fr;gap:2px 5px}.route strong{grid-column:2;font-size:13px}
+.pair,.comparegrid{grid-template-columns:1fr;gap:8px}.pair>div,.comparegrid>div{padding:14px}
+.math{font-size:17px;padding:14px 4px}.math small{font-size:13px}
+.panel{padding:15px}.panel button,select{padding:7px 9px;font-size:13px}.toolbar>b{font-size:17px}
+.choices{gap:5px}#grades button{padding-inline:7px}.slider output{font-size:13px}
+.gradehead{font-size:12px}.grow{font-size:13px}.grow button{padding:5px}
+.sample{grid-template-columns:4.8em 1fr 5.2em;gap:6px;font-size:13px}.sample>div{gap:4px}
+.legend{gap:3px 11px;font-size:12px}#weights .legend{display:grid;grid-template-columns:1fr 1fr}
+.readout{padding:11px 12px;font-size:14px}.chart{font-size:16px}
+#expPlot button,.outside{font-size:13px;grid-template-columns:7.2em minmax(0,1fr) 2.6em;gap:6px;padding:10px 6px}
+.steps li{padding-left:35px}.steps li:before{width:25px;font:600 12px/25px var(--mono)}
+details{padding:12px}details p,.minor,.cite,td,th,caption{font-size:13px}td,th,caption{padding:8px 10px}
+.pipeline>div,.papers>a{grid-template-columns:1fr;gap:3px}.papers a span{grid-column:auto}
+.total b{font-size:18px}.total small{font-size:12px}
+footer{font-size:12px}pre{padding:12px}
+}
+@media(max-width:365px){
+.quiz{padding:13px}.quizrows>div{grid-template-columns:14px 7.2em 1fr 4em;font-size:11px}.puzzle{font-size:16px}
+.toc a,.toc a[aria-current]{font-size:12px}.actions{font-size:12px;gap:12px}.sample{font-size:12px}.total{gap:6px}#weights .legend{grid-template-columns:1fr}.math{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.hero{padding-top:0}.actions{display:none}*{print-color-adjust:exact}}
+@media(max-width:620px){
+#grades{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#grades button{padding:7px 0;font-size:clamp(11px,3vw,13px);white-space:nowrap}
+#batchPanel table,#batchPanel caption,#train table,#train tbody,#train caption{display:block;width:100%}
+#batchPanel thead,#train thead{position:absolute;clip-path:inset(50%);overflow:hidden;height:1px;width:1px}
+#batchRows{display:grid;grid-template-columns:1fr 1fr}
+#batchRows tr{display:grid;min-width:0}
+#batchRows tr:nth-child(2n){border-left:1px solid var(--line)}
+#batchRows th,#batchRows td{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:12px;gap:3px;flex-wrap:wrap;padding:5px 7px}
+#batchRows th{background:var(--quiet);color:var(--ink);justify-content:center}
+#batchRows th:before{content:"答卷 "}
+#batchRows td:before,#train td:before{font-size:11px;color:var(--sub)}
+#batchRows td:nth-child(2):before{content:"奖励"}
+#batchRows td:nth-child(3):before{content:"优势"}
+#batchRows td:nth-child(4):before{content:"比率"}
+#batchRows td:nth-child(5):before{content:"单项"}
+#batchRows td:nth-child(6):before{content:"权重"}
+#batchRows td:nth-child(7):before{content:"贡献"}
+#batchRows td:last-child{color:var(--accent);font-weight:600}
+#train tr,#train th{display:block}
+#train th{background:var(--quiet);padding:6px 10px}
+#train td{display:grid;grid-template-columns:3em minmax(0,1fr);white-space:normal;align-items:baseline;padding:6px 10px}
+#train td:nth-child(2):before{content:"论文"}
+#train td:nth-child(3):before{content:"脚本"}
+#train code{overflow-wrap:anywhere}
+#averages{white-space:normal;text-wrap:balance}
+}
+@media(max-width:345px){#batchRows td{font-size:11px;padding:5px}#batchRows td:before{font-size:10px}}
+#averages{word-break:keep-all;text-wrap:pretty;line-height:1.8}
+@media(max-width:620px){#averages{font-size:12px;letter-spacing:0}}
+
+</style>
+<noscript><style>.choices,.samplerbuttons,#sameLength,.topbar button,.slider input{display:none}.panel :is(select,button,input){pointer-events:none}</style></noscript>
+</head>
+<body id="top">
+<header class="topbar">
+  <div class="wrap row"><a href="../../index.html">← Paperlog</a><button type="button" id="bookmark" data-id="rl/dapo">收藏</button><button type="button" id="theme">深色</button></div>
+</header>
+<main class="wrap">
+  <div class="hero">
+<div class="intro">
+  <div class="kicker"><i></i><a href="../../index.html?category=rl">RL 强化学习</a>　/　论文精读</div>
+  <h1>DAPO<span>.</span></h1>
+  <div class="question">一道题做四遍，模型能从中学到什么？</div>
+  <p class="lede">同一个模型给出四份答卷，两对两错。从阅卷到更新参数，跟着这道题算一遍 DAPO 的四项改动。</p>
+  <div class="byline"><span>Qiying Yu et al.</span><time>2025-03-18</time><a href="https://arxiv.org/abs/2503.14476v2">论文主页 ↗</a><a href="https://arxiv.org/pdf/2503.14476v2">原文 PDF ↗</a></div>
+  <div class="actions"><a class="try" href="#adv">动手改答卷 <b>↓</b></a><a href="#compare">对照 Score Centering ↘</a></div>
+</div>
+<figure class="quiz">
+<div class="tagline"><span>鸡兔同笼</span><small>一道题 · 四次采样</small></div>
+<svg viewBox="0 0 460 76" class="zoo" role="img" aria-label="七只鸡、三只兔，共有十个头、二十六条腿">
+<defs>
+<g id="hen" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M15 52v9h-5m13-9v9h-5" fill="none"/>
+ <path d="M22 23q-5-9 2-9 2-9 7-2 9-3 5 8z" fill="var(--orange)" stroke="var(--orange)"/>
+ <path d="M29 25l11 4-11 4" fill="var(--orange)" stroke="var(--orange)"/>
+ <path d="M4 29l11 6c2-12 6-18 12-17 8 1 8 8 6 19 0 12-6 17-16 17S4 44 4 29Z" fill="var(--wash)"/>
+ <path d="M24 39q-6 10-14 1l7-2" stroke="currentColor" fill="none"/>
+ <circle cx="28" cy="24" r="1.25" fill="currentColor"/>
+</g>
+<g id="hare" stroke="var(--teal)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M9 50l-3 11h5m5-10-3 10h4m9-10 1 10h5m0-11 2 11h4" fill="none"/>
+ <circle cx="5" cy="42" r="4" fill="var(--mint)"/>
+ <path d="M21 30Q11 8 16 5q5-3 11 16Q26 2 32 4q4 2 0 18 9 4 7 11-1 5-7 6 4 16-11 16C0 55 2 32 21 30Z" fill="var(--mint)"/>
+ <path d="M11 43q7-9 13 1m5-9v17" fill="none"/>
+ <circle cx="32" cy="29" r="1.2" fill="var(--teal)"/>
+</g></defs>
+<g class="blue"><use href="#hen" x="1"/><use href="#hen" x="47"/><use href="#hen" x="93"/><use href="#hen" x="139"/><use href="#hen" x="185"/><use href="#hen" x="231"/><use href="#hen" x="277"/></g>
+<use href="#hare" x="323"/><use href="#hare" x="369"/><use href="#hare" x="415"/>
+</svg>
+<div class="puzzle">10 个头，26 条腿，有几只兔子？</div>
+<div class="quizrows">
+<div><b>A</b><span>假设全是鸡</span><i style="--w:33.333%"></i><strong>3 只　✓</strong></div>
+<div><b>B</b><span>列方程求解</span><i style="--w:100%"></i><strong>3 只　✓</strong></div>
+<div><b>C</b><span>漏掉除以 2</span><i style="--w:33.333%"></i><strong>6 只　×</strong></div>
+<div><b>D</b><span>答成了鸡的数量</span><i style="--w:66.666%"></i><strong>7 只　×</strong></div>
+</div>
+<figcaption>横条表示回答长度。判分程序只看最后的数字。</figcaption>
+</figure>
+  </div>
+  <noscript><p class="note">下方显示默认算例。允许 JavaScript 后可调整参数，所有计算都在当前浏览器中完成。</p></noscript>
+  <div class="layout">
+    <nav class="toc" aria-label="章节目录"></nav>
+    <article>
+<section id="start" data-nav="从阅卷开始">
+<h2>只知道答案是 3，怎么教模型解题？</h2>
+<p>假如你出了一道鸡兔同笼的题。你手上只有标准答案“3”，没有写好的解题步骤。怎样用这道题训练一个语言模型，让它下次更有可能答对？</p>
+<p>可以先让它自己试几次。每次都从同一段题目开始。模型每写一步，就按概率选一个文本单位，也就是一个 token。即使参数完全没变，选中的词也可能不同。有的回答先做假设，有的先列方程，还有的算到一半就把中间结果当成了答案。这样生成一份完整回答，通常叫一次 <strong>rollout</strong>。</p>
+<p>我们给四份答卷编号。先只检查最后的答案，答对给 +1，答错给 −1。为了便于计算，下面的解法是摘要，长度是为教学设定的数字。</p>
+<div class="answers">
+<div><b>A</b><div><strong>假设全是鸡。</strong>10 只鸡只有 20 条腿。换成一只兔子就多 2 条腿，要多出 6 条腿，得换 3 只。</div><span>32 tokens<em>答对　+1</em></span></div>
+<div><b>B</b><div><strong>列方程。</strong>设兔子有 x 只，鸡就有 10 − x 只。解 4x + 2(10 − x) = 26 得 x = 3。代回去验算，腿数正好是 26。</div><span>96 tokens<em>答对　+1</em></span></div>
+<div><b>C</b><div><strong>少算了一步。</strong>先算 26 − 20 = 6，直接回答有 6 只兔子。它把多出来的腿数当成了兔子的数量。</div><span>32 tokens<em>答错　−1</em></span></div>
+<div><b>D</b><div><strong>答错了对象。</strong>正确算出兔子有 3 只，又算出 10 − 3 = 7，最后把鸡的数量 7 填到了答案里。</div><span>64 tokens<em>答错　−1</em></span></div>
+</div>
+<p>A 和 C 的第一步完全相同，得到的奖励却一正一负。判分程序没有指出 C 漏掉了除法，也没告诉模型 D 只是填错了最后一个数。<strong>只看结果的奖励很容易获得，却很难直接告诉模型哪些步骤值得重复。</strong>这就是可验证奖励强化学习（RLVR）在这道题上要解决的问题。</p>
+<h3>先在同一道题里比较，再更新模型</h3>
+<p>GRPO（组相对策略优化）的办法是把同一道题的多份回答放在一起，看每份表现得比同组平均水平好多少。相对更好的回答获得正的更新信号，相对更差的获得负的更新信号。有了这个比较基准，GRPO 就能省去 PPO（近端策略优化）中常用的独立价值模型。<a class="cite" href="https://arxiv.org/pdf/2402.03300#page=14">DeepSeekMath §4.1</a></p>
+<p>DAPO 沿用了这个思路。它的全名是 <span lang="en">Decoupled Clip and Dynamic sAmpling Policy Optimization</span>。名字里提到了把上下裁剪阈值分开，以及动态采样。要理解它为何能训练很长的推理过程，还要看作者怎样处理回答长度和超长截断。</p>
+<div class="route">
+<a href="#sampling"><b>01</b><span>四份全对，还能学到什么？</span><strong>动态采样 ↘</strong></a>
+<a href="#clip"><b>02</b><span>少见的好解法能多学一点吗？</span><strong>不对称裁剪 ↘</strong></a>
+<a href="#token"><b>03</b><span>长解法中的每个词，影响有多大？</span><strong>按 token 求平均 ↘</strong></a>
+<a href="#length"><b>04</b><span>写到一半被截断，该怎样给分？</span><strong>超长奖励塑形 ↘</strong></a>
+</div>
+<p class="minor">下文用一组四份答卷讲清机制。论文主实验每道题生成 16 份回答，训练模型为 Qwen2.5‑32B Base。<a href="https://arxiv.org/pdf/2503.14476v2#page=4">论文 §2.4–3</a></p>
+</section>
+<section id="adv" data-nav="组内优势">
+<h2>同样答对，为什么有时学到的信号更强？</h2>
+<p>先把篇幅和措辞放到一边。四份答卷的奖励分别是 <strong>[+1, +1, −1, −1]</strong>。平均奖励是 0，所以 A 比平均水平高 1 分，C 比平均水平低 1 分。这个差距告诉我们方向。为了让不同题目的分差更容易比较，GRPO 还会把每个差值除以这组奖励的标准差。</p>
+<div class="math"><span>A<sub>i</sub> = <span class="frac"><span>R<sub>i</sub> − R̄</span><span>σ<sub>R</sub> + δ</span></span></span><small>优势 = 这份答卷高于均分的部分 ÷ 组内奖励的标准差（加一个很小的保护量）</small></div>
+<p>式中的 i 是答卷编号，R<sub>i</sub> 是它的奖励，R̄ 是组内均值，A<sub>i</sub> 称为<strong>优势</strong>。同一份答卷里的每个有效生成 token 都沿用这个优势。下文手算用总体标准差，把平方偏差之和除以组大小 G。标准差为零时直接把优势记为零，其他情况略去很小的 δ。</p>
+<h3>如果只有一份答对呢？</h3>
+<p>假设 B 的最后一个数字写错了。现在只有 A 答对，平均奖励变成 (1 − 1 − 1 − 1) ÷ 4 = −0.5。A 高出均值 1.5 分，其他三份各低 0.5 分。把这四个差值平方、求平均、开根号，就得到标准差 √0.75 ≈ 0.866。</p>
+<div class="pair">
+<div><small>唯一答对的 A</small><b>1.5 ÷ 0.866 ≈ +1.732</b><p>同样得到 +1，在这组里它比其他答案突出得多。</p></div>
+<div><small>其余三份各自的优势</small><b>−0.5 ÷ 0.866 ≈ −0.577</b><p>三个负数加起来，刚好抵消那个正数。</p></div>
+</div>
+<div class="panel" id="gradepanel">
+<div class="toolbar"><b>给同一道题重新打分</b><label>标准差 <select id="sd"><option value="0">总体 · 除以 4</option><option value="1">样本 · 除以 3</option></select></label></div>
+<p class="minor">点击 A 到 D 切换判定，或选一组预设。先观察唯一答对的 A，再试试全对。</p>
+<div id="grades" class="choices" role="group" aria-label="按答对数量设置"><button>全错</button><button>只对 1 份</button><button>两对两错</button><button>对 3 份</button><button>全对</button></div>
+<div class="gradehead"><span>判定</span><span>奖励</span><span>减去均值</span><span>优势</span></div>
+<div id="gradeRows"><div class="grow pos"><button aria-label="切换答卷 A 的对错" aria-pressed="true">A　✓</button><span>+1</span><span>+1</span><b>+1</b></div><div class="grow pos"><button aria-label="切换答卷 B 的对错" aria-pressed="true">B　✓</button><span>+1</span><span>+1</span><b>+1</b></div><div class="grow neg"><button aria-label="切换答卷 C 的对错" aria-pressed="false">C　×</button><span>−1</span><span>−1</span><b>−1</b></div><div class="grow neg"><button aria-label="切换答卷 D 的对错" aria-pressed="false">D　×</button><span>−1</span><span>−1</span><b>−1</b></div></div>
+<div class="readout" id="gradeResult" aria-live="polite">均值 0，标准差 1。两份答对，两份答错，正负优势的绝对值相同。</div>
+</div>
+<p>如果四份回答都得 +1，均值也是 +1。每份减去均值后都是 0。判分程序给出了四次“答对了”的反馈，却没有表明哪种解法更值得鼓励。全错的情况同理。<strong>这里消失的是组内相对奖励提供的策略梯度。</strong>如果还启用了其他损失，它们可以继续提供梯度。</p>
+<details><summary>优势加起来为零，为什么模型还能学到东西？</summary>
+<p>每个优势还要乘以对应 token 的对数概率梯度。假设在同一前缀下，模型有一半的概率写“除”，一半的概率写“加”。只看“除”这个选项在 softmax 之前的原始分值（logit），抽到“除”时的对数概率导数是 +0.5，抽到“加”时是 −0.5。</p>
+<p>如果正确回答选“除”且优势为 +1，错误回答选“加”且优势为 −1，那么乘积分别是 (+1) × 0.5 和 (−1) × (−0.5)，合起来为 +1。两个优势之和是零，两份梯度却在鼓励同一个选择。这里暂取新旧策略相同，忽略共同的平均系数。</p>
+</details>
+<details><summary>同样四份回答，为什么代码里看见的是 ±0.866？</summary>
+<p>总体标准差用 G 作分母，样本标准差用 G − 1。两对两错时，前者是 1，后者是 √(4/3) ≈ 1.155，优势就从 ±1 变成 ±0.866。论文式 (9) 写的是 std。verl 的 <code>compute_grpo_outcome_advantage</code> 有一条实现路径调用 <code>torch.std</code>，默认做样本校正。对照训练日志时，还要检查是否开启了标准差归一化。<a href="https://github.com/verl-project/verl/blob/main/verl/trainer/ppo/core_algos.py">verl 源码</a> · <a href="https://docs.pytorch.org/docs/stable/generated/torch.std.html">PyTorch 文档</a></p></details>
+</section>
+
+<section id="sampling" data-nav="动态采样">
+<h2>四份都对的时候，训练要等下一道题吗？</h2>
+<p>假设训练程序每次固定取三道题，每题生成四条回答。一道太容易，四份都对。另一道太难，四份都错。只有鸡兔同笼这道题有对有错。程序虽然为 12 条回答计算了损失，真正提供组内对比的却只有 4 条。</p>
+<p>这会让每次更新能用到的题目数量忽多忽少。模型越学越好，过去有难度的题也可能变成全对。论文图 3b 记录到这样的变化。DAPO 于是把“每次取几道题”改成“每次要凑够几组可以比较的回答”。</p>
+<div class="panel" id="samplingpanel">
+<div class="toolbar"><b>凑够三组可比较的答卷</b><small>固定示例 · 每题生成 4 份</small></div>
+<div id="sampleRows"><div class="sample"><span>简单题</span><div><b class="pos">✓</b><b class="pos">✓</b><b class="pos">✓</b><b class="pos">✓</b></div><strong>全对，跳过</strong></div><div class="sample"><span>鸡兔同笼</span><div><b class="pos">✓</b><b class="pos">✓</b><b class="neg">×</b><b class="neg">×</b></div><strong>保留</strong></div><div class="sample"><span>难题</span><div><b class="neg">×</b><b class="neg">×</b><b class="neg">×</b><b class="neg">×</b></div><strong>全错，跳过</strong></div></div>
+<div class="readout" aria-live="polite" id="sampleResult">已生成 3 组，共 12 条回答。保留 1 / 3 组，还缺 2 组。</div>
+<div class="samplerbuttons"><button id="previous">上一步</button><button id="next" class="primary">再采一道题</button><button id="resetSample">重置</button></div>
+</div>
+<p>筛选的单位是<strong>整道题的全部回答</strong>。假如一组里只有 A 答对，B、C、D 也都保留。去掉三份错误答案，就把用来对照的样本删掉了。如果一组全错，这一批先跳过，之后模型变强了，同一道题仍可能重新提供有用的对照。</p>
+<div class="math">0 &lt; 一组中答对的份数 &lt; G<small>论文式 (11) 的筛选条件。G 是同一道题的采样次数。</small></div>
+<h3>要多生成多少条回答？</h3>
+<p>做个估算。假设每次独立尝试答对的概率都是 p，那么连续 G 次全对的概率是 p<sup>G</sup>，全错的概率是 (1 − p)<sup>G</sup>。去掉这两种情况，剩下的就是一组被保留的概率。</p>
+<div class="panel" id="costpanel">
+<div class="toolbar"><b>为了留下 512 组，要先采多少组？</b><label>每题回答数 <select id="groupSize"><option>2</option><option>4</option><option>8</option><option selected>16</option><option>32</option></select></label></div>
+<label class="slider">单次答对概率 p <output id="probText" for="prob">95%</output><input type="range" id="prob" min="0" max="100" step="1" value="95"></label>
+<div id="costPlot"><div class="stack"><i style="width:55.98733313482347%"></i><i style="width:44.012666865176534%"></i><i style="width:1.5258789062500217e-19%"></i></div><div class="legend"><span>保留 55.99%</span><span>全对 44.01%</span><span>全错 0%</span></div></div><div class="readout" id="costResult" aria-live="polite">预计要生成约 914.5 组，共约 14,631.9 条回答，保留 8,192 条。</div>
+</div>
+<p>当 p = 95%、G = 16 时，大约 44% 的组会全对。调到 p = 5%，同样比例的组会全错。把 G 加大，单组内更容易同时出现对和错，但每组要生成更多回答。看成本时，要把两者乘起来，还得考虑每条回答有多长。</p>
+<p class="minor">上图是独立、同难度假设下的期望值，按组逐个采到满足数量为止。真实题库的难度不同，解法可能高度重复，批量生成还可能超额。已知每题成功率时应先逐题计算保留概率，再求平均。用全库平均准确率代入通常不准。<a href="https://arxiv.org/pdf/2503.14476v2#page=5">论文 §3.2</a></p>
+<details><summary>如果所有答案都正确，但某一份太长被扣了分呢？</summary>
+<p>这时正确性全都相同，最终奖励却可能有差异。论文的筛选条件按答对份数判断，公开的 32B 脚本也选择 <code>filter_groups_metric=acc</code>。因此这组仍会被过滤。如果换成包含长度惩罚的最终奖励作为筛选指标，同一组可能留下。两种实验使用的数据已经不同。</p>
+<p>另一个实际问题是始终采不够。公开脚本给生成批次设置了上限。达到上限还没有足够的有效题组时，应检查题目难度、判分器和采样多样性。<a href="https://verl.readthedocs.io/en/latest/algo/dapo.html#dynamic-sampling-with-group-filtering">verl 的动态采样说明</a></p>
+</details>
+</section>
+
+<section id="clip" data-nav="不对称裁剪">
+<h2>模型偶然想到了好办法，为什么会学不进去？</h2>
+<p>回到答卷 A。假设模型写到“多出的 6 条腿应该”时，有 1% 的概率接一个表示“除”的 token。这次它碰巧选了这个词，最后答对，优势是 +1。我们希望模型以后碰到类似的上下文时更容易想到除法。</p>
+<p>先分清训练里出现的两个模型。生成这一批答卷时，旧模型给“除”的概率是 1%。训练端用这批答卷分几次更新参数。等轮到这条回答时，当前模型给同一个词的概率可能已经变成了 1.24%。我们分别记下模型看到<strong>同一段前文</strong>时，对<strong>同一个已选 token</strong>给出的概率，再做除法。</p>
+<div class="math">r = <span class="frac"><span>π<sub>θ</sub>(词 | 前文)</span><span>π<sub>old</sub>(词 | 前文)</span></span> = <span class="frac"><span>1.24%</span><span>1.00%</span></span> = 1.24<small>概率增加了 0.24 个百分点，相对原值增长 24%。</small></div>
+<p>如果旧参数和当前参数相同，且两端计算概率的方式一致，第一次计算时 r 就是 1。后续即使还没训练到这条回答，其他回答的梯度也可能已经改变了它的概率。</p>
+<h3>概率已经提高了，为什么训练还要设上限？</h3>
+<p>先只看正优势。对于 A = +1，如果希望目标 r × A 越大越好，模型就会一直受到增大 r 的鼓励。PPO 和原始 GRPO 在这里加了限制。设上限为 1.20，r 超过这个值后，当前 token 对应的目标保持 1.20，曲线变平。这条样本在这个位置就不再通过这一项推动概率上升。</p>
+<p>DAPO 把上限提高到 <strong>1.28</strong>，保留下限 <strong>0.80</strong>。当 r = 1.24 时，旧上限对应的曲线已经走平，DAPO 的曲线还在上升。这正是 Clip-Higher 起作用的区间。</p>
+<div class="panel" id="clipPanel">
+<div class="toolbar"><b>同一个词，两种裁剪范围</b><div class="choices" id="sign" role="group" aria-label="优势正负"><button>正优势 +1</button><button>负优势 −1</button></div></div>
+<label class="slider">当前概率 ÷ 旧概率 <output id="ratioText" for="ratio">1.24</output><input id="ratio" type="range" min="50" max="155" step="1" value="124"></label>
+<div class="legend linekey"><span>GRPO　[0.80, 1.20]</span><span>DAPO　[0.80, 1.28]</span></div>
+<div id="curve"><svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 500 237" role="img" aria-label="概率比 1.24，GRPO 目标 1.2，DAPO 目标 1.24"><text x="16" y="19" text-anchor="start" fill="var(--sub)">目标 f</text><line x1="54" y1="193" x2="476" y2="193" stroke="var(--line)" stroke-width="1" stroke-dasharray=""></line><text x="44" y="198" text-anchor="end" fill="var(--sub)">0.5</text><line x1="54" y1="141" x2="476" y2="141" stroke="var(--line)" stroke-width="1" stroke-dasharray=""></line><text x="44" y="146" text-anchor="end" fill="var(--sub)">0.8</text><line x1="54" y1="89" x2="476" y2="89" stroke="var(--line)" stroke-width="1" stroke-dasharray=""></line><text x="44" y="94" text-anchor="end" fill="var(--sub)">1.1</text><line x1="54" y1="37.00000000000003" x2="476" y2="37.00000000000003" stroke="var(--line)" stroke-width="1" stroke-dasharray=""></line><text x="44" y="42.00000000000003" text-anchor="end" fill="var(--sub)">1.4</text><line x1="54" y1="34" x2="54" y2="198" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3"></line><text x="54" y="217" text-anchor="middle" fill="var(--sub)">0.5</text><line x1="174.57142857142858" y1="34" x2="174.57142857142858" y2="198" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3"></line><text x="174.57142857142858" y="217" text-anchor="middle" fill="var(--sub)">0.8</text><line x1="254.95238095238093" y1="34" x2="254.95238095238093" y2="198" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3"></line><text x="254.95238095238093" y="217" text-anchor="middle" fill="var(--sub)">1</text><line x1="335.3333333333333" y1="34" x2="335.3333333333333" y2="198" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3"></line><text x="335.3333333333333" y="217" text-anchor="end" fill="var(--sub)">1.20</text><line x1="367.4857142857143" y1="34" x2="367.4857142857143" y2="198" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3"></line><text x="367.4857142857143" y="217" text-anchor="start" fill="var(--sub)">1.28</text><line x1="476" y1="34" x2="476" y2="198" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3"></line><text x="476" y="217" text-anchor="middle" fill="var(--sub)">1.55</text><text x="489" y="233" text-anchor="end" fill="var(--sub)">r</text><polyline fill="none" stroke="var(--accent)" stroke-dasharray="" stroke-width="3.5" stroke-linejoin="round" points="54,193 367.4857142857143,57.79999999999998 476,57.79999999999998"></polyline><polyline fill="none" stroke="var(--orange)" stroke-dasharray="7 7" stroke-width="3.5" stroke-linejoin="round" points="54,193 335.3333333333333,71.66666666666669 476,71.66666666666669"></polyline><line x1="351.40952380952376" y1="26" x2="351.40952380952376" y2="196" stroke="var(--ink)" stroke-width="1.25" stroke-dasharray="3 3"></line><circle cx="351.40952380952376" cy="71.66666666666669" r="5.8" fill="var(--orange)"></circle><circle cx="351.40952380952376" cy="64.73333333333335" r="4.1" fill="var(--accent)" stroke="var(--panel)" stroke-width="1.5"></circle></svg></div>
+<div id="clipReadout" class="readout" aria-live="polite">旧概率为 1% 时，当前概率为 1.24%。GRPO 目标为 1.2，DAPO 目标为 1.24。只有 DAPO 仍鼓励这个词继续变得更常见。</div>
+<p class="minor">横轴是概率比 r，纵轴是要最大化的单个 token 目标。曲线重合时，虚线和实线表示相同的数值。竖线跟随滑块移动。</p>
+</div>
+<h3>为什么不把下限也改成 0.72？</h3>
+<p>考虑 B 和 D 都写出了“先列方程”。如果 D 最后填错答案，整条回答的优势就可能为负，包括前面正确的步骤。允许负优势把某些少见词的概率压得更低，可能使模型以后更难尝试这些写法。作者保留了下限，只给正优势多留一点上升空间。论文图 2 显示，这一改动在作者的实验中缓解了生成分布过快集中、不同回答越来越像的问题。<a href="https://arxiv.org/pdf/2503.14476v2#page=4">§3.1、图 2–3</a></p>
+<p>它对不同词的影响也不一样。旧概率为 1% 时，正优势的转折点从 1.20% 移到 1.28%。旧概率为 90% 时，按原上限算出的转折点已经是 108%，而真实概率最多只有 100%。这种高概率词本来就很难触发上侧裁剪。</p>
+<details open><summary>负优势时，为什么反而要看下限？</summary>
+<p>把优势记作 A，令 clip(r, l, u) 把 r 限制在区间 [l, u]。策略目标取两项中较小的一个。注意，先分别乘完 A，再比较大小。</p>
+<div class="math">f(r,A) = min(rA, clip(r,l,u) A)</div>
+<p>当 A 为正，乘法不改变大小关系，所以 f = A × min(r, u)。当 A 为负，大小关系反转，得到 f = A × max(r, l)。例如 A = −1、r = 0.70，两个候选值为 −0.70 和 −0.80，较小的是 −0.80。继续把 r 降低，目标也不会变好。</p>
+<p>反过来，如果 A = −1、r = 1.40，两个候选值为 −1.40 和 −1.28，目标仍然是 −1.40。模型刚把一个坏选择变得更常见，训练仍会推动它改回来。直接把 r 夹在区间内再乘 A，就会漏掉这条纠正信号。</p>
+</details>
+<p class="note"><strong>模型完全可能出现 r &gt; 1.28。</strong>曲线变平，只表示当前样本在这个位置的这项梯度为零。其他位置共享同一套模型参数，仍然可能让这个词的概率继续增长。</p>
+</section>
+
+<section id="token" data-nav="长短回答的权重">
+<h2>同样是关键的一步，写在长答案里就不重要了吗？</h2>
+<p>A 用 32 个 token 就算出了答案，B 写了 96 个。两份都对，优势也一样。假如它们都在某处写出了关键的“除以 2”，这个位置在两份答卷中会得到一样多的训练权重吗？</p>
+<p>按原论文对照的 GRPO 公式，先在每份答卷内部求平均，再把四份答卷的结果平均。因此每份答卷占四分之一。这四分之一还要分给答卷里的每个位置。于是 A 中一个 token 的权重是 1/(4 × 32) = 1/128，B 中一个 token 的权重是 1/(4 × 96) = 1/384。<strong>即便两个位置的局部梯度完全相同，A 中那个位置对最终梯度的贡献也会是 B 的三倍。</strong></p>
+<p>DAPO 把所有有效生成位置放在一起求平均。这一组有 32 + 96 + 32 + 64 = 224 个位置。现在每个位置的平均系数都是 1/224。整份 B 占 96/224，约 42.86%。</p>
+<div class="panel" id="tokenPanel">
+<div class="toolbar"><b>四份回答怎样分配训练权重？</b><button type="button" id="sameLength">让四份等长</button></div>
+<label class="slider">B 的长度 <output for="bLen" id="bText">96 tokens</output><input type="range" id="bLen" min="16" max="192" step="16" value="96"></label>
+<div id="weights"><p>每份答卷先求平均</p><div class="stack"><i style="width:25%"></i><i style="width:25%"></i><i style="width:25%"></i><i style="width:25%"></i></div><div class="legend"><span>A · 32 词元 25%</span><span>B · 96 词元 25%</span><span>C · 32 词元 25%</span><span>D · 64 词元 25%</span></div><p>所有 token 一起求平均</p><div class="stack"><i style="width:14.285714285714285%"></i><i style="width:42.857142857142854%"></i><i style="width:14.285714285714285%"></i><i style="width:28.57142857142857%"></i></div><div class="legend"><span>A · 32 词元 14.29%</span><span>B · 96 词元 42.86%</span><span>C · 32 词元 14.29%</span><span>D · 64 词元 28.57%</span></div></div>
+<div id="weightReadout" class="readout" aria-live="polite">B 中每个 token 的平均系数从 1/384 变成 1/224。与按答卷平均相比，B 中每个位置的系数变为原来的 1.714 倍。</div>
+<p class="minor">色块宽度表示整份回答在求平均时占的比例。拖动 B 的长度时，另外三份固定为 32、32、64 个 token。选择等长时，四份都改成 32 个 token。</p>
+</div>
+<h3>长答案总权重更大，会鼓励模型写废话吗？</h3>
+<p>这里改变的是每个位置的平均系数。一个长答案如果答对，解题过程中反复出现的有用模式会得到更多次正向反馈。同一个长答案如果答错，里面反复出现的坏模式也会得到更多次负向反馈。原论文的动机之一，正是避免一长串重复词的负反馈被整条序列的长度稀释。</p>
+<p>当然，按 token 平均仍然无法判断某一步有没有用。答卷 D 明明列对了方程，最后答错了对象，前面那些正确的推理仍然和错误结论共享负优势。各个位置真正传入模型的梯度，还取决于优势、概率比、裁剪状态和模型本身的导数。<a class="cite" href="https://arxiv.org/pdf/2503.14476v2#page=6">论文 §3.3、图 4</a></p>
+<details><summary>公式里的两个分母分别放在哪里？</summary>
+<p>令 L<sub>i</sub> 表示第 i 份回答有效的生成长度，f<sub>it</sub> 表示上一节算出的单个 token 目标。为单独比较平均方式，这里先让两边使用相同的 f。</p>
+<div class="math"><div>J<sub>按回答</sub> = (1/G) ∑<sub>i</sub> [(1/L<sub>i</sub>) ∑<sub>t</sub> f<sub>it</sub>]</div><div>J<sub>按 token</sub> = (∑<sub>i,t</sub> f<sub>it</sub>) / (∑<sub>i</sub> L<sub>i</sub>)</div></div>
+<p>所有回答等长时，两式完全相同。分布式训练中还要确认归约范围。若各个小批次的有效 token 数量不同，直接平均这些小批次的均值，与先合并分子和分母再相除，结果也可能不同。</p></details>
+</section>
+<section id="length" data-nav="超长奖励塑形">
+<h2>推理没写完，应该直接算错吗？</h2>
+<p>假设 B 写了很长一段验算。方程已经解出 x = 3，但程序恰好在它写下最后一行答案前用完了生成预算。如果判分器只读最后的答案，它可能给这段推理 −1。模型因此收到了一条含混的反馈。“你算错了”和“你没来得及写完”都可能得到同一个分数。</p>
+<p>论文先做了一个诊断实验，屏蔽掉被截断回答的损失，观察训练是否变稳。这叫 <strong>Overlong Filtering</strong>。这样做减少了误罚，同时也放弃了从这些回答中学习的机会。作者接着尝试另一种做法，保留正确性奖励，在快到生成上限时逐渐扣分。</p>
+<h3>16,384 是开始扣分的位置，20,480 才是生成上限</h3>
+<p>主实验允许模型先写 16,384 个 token，超过以后还有 4,096 个 token 的缓冲区。进入缓冲区后，每多写 1,024 个 token，就多扣 0.25 分，到 20,480 时共扣 1 分。把回答的生成长度记作 L，按式 (13) 可以把扣分写成下面一行。</p>
+<div class="math">R<sub>长度</sub> = −clip((L − 16,384) / 4,096, 0, 1)<small>最终奖励 R = 正确性奖励 + 长度惩罚。随后才计算组内均值和标准差。</small></div>
+<div class="panel" id="longPanel">
+<div class="toolbar"><b>让同一个答案晚一点交卷</b><div class="choices" id="correct" role="group" aria-label="超长答卷是否正确"><button>答对 +1</button><button>答错 −1</button></div></div>
+<label class="slider">生成长度 L <output id="longText" for="longLen">18,432 tokens</output><input type="range" id="longLen" min="12288" max="20480" step="256" value="18432"></label>
+<div id="penaltyGraph"><svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 500 237" role="img" aria-label="横轴是生成长度，当前扣分 0.5"><rect x="253" y="35" width="203" height="152" fill="var(--warm)"></rect><text x="50" y="20" text-anchor="start" fill="var(--sub)">长度惩罚</text><text x="354" y="21" text-anchor="middle" fill="var(--orange)">4,096 个 token 的缓冲区</text><line x1="50" y1="50" x2="456" y2="50" stroke="var(--line)" stroke-width="1" stroke-dasharray=""></line><text x="40" y="55" text-anchor="end" fill="var(--sub)">0</text><line x1="50" y1="118" x2="456" y2="118" stroke="var(--line)" stroke-width="1" stroke-dasharray=""></line><text x="40" y="123" text-anchor="end" fill="var(--sub)">−0.5</text><line x1="50" y1="186" x2="456" y2="186" stroke="var(--line)" stroke-width="1" stroke-dasharray=""></line><text x="40" y="191" text-anchor="end" fill="var(--sub)">−1</text><line x1="50" y1="41" x2="50" y2="190" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"></line><text x="50" y="213" text-anchor="middle" fill="var(--sub)">12,288</text><line x1="253" y1="41" x2="253" y2="190" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"></line><text x="253" y="213" text-anchor="middle" fill="var(--sub)">16,384</text><line x1="354.5" y1="41" x2="354.5" y2="190" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"></line><text x="354.5" y="213" text-anchor="middle" fill="var(--sub)">18,432</text><line x1="456" y1="41" x2="456" y2="190" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"></line><text x="456" y="213" text-anchor="middle" fill="var(--sub)">20,480</text><line x1="50" y1="50" x2="253" y2="50" stroke="var(--accent)" stroke-width="3" stroke-dasharray=""></line><line x1="253" y1="50" x2="456" y2="186" stroke="var(--orange)" stroke-width="3" stroke-dasharray=""></line><line x1="354.5" y1="35" x2="354.5" y2="190" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 4"></line><circle cx="354.5" cy="118" r="6" fill="var(--ink)" stroke="var(--panel)" stroke-width="2"></circle></svg></div>
+<div class="choices" id="lengthPresets" role="group" aria-label="长度边界"><button>开始扣分</button><button>缓冲区中点</button><button>到达上限</button></div>
+<div id="penaltyResult" class="readout" aria-live="polite">正确性奖励 +1，扣掉 0.5 分，最终奖励为 +0.5。已用掉缓冲区的 50%。</div>
+</div>
+<p>在 18,432 个 token 处，缓冲区刚好用了一半，扣 0.5。假设原本的四份答卷里只有 B 这么长，它答对后的奖励就会从 +1 变成 +0.5。整组奖励随之变成 [+1, +0.5, −1, −1]，均值由 0 降到 −0.125。<strong>只改一份答卷的长度，四份答卷的优势都会随之改变。</strong></p>
+<p class="note">按 token 求平均，决定每个位置的梯度以多大系数汇总。超长惩罚在更早的判分阶段就改了奖励。这两件事可以同时发生。还要注意，最终奖励恰好为 0 时，只要高于组平均，它仍可能得到正优势。</p>
+<details><summary>复现时，超长过滤和软惩罚要同时开吗？</summary>
+<p>先核对你要复现的版本。原论文表 1 单列了早期的超长过滤实验。verl 的配套文档说明，多数实验（包括表现最好的版本）没有用这种过滤，因此配套实现提供了软惩罚，没有额外实现该过滤步骤。把两套规则同时打开，可能让已经算出长度惩罚的回答又被屏蔽。<a href="https://arxiv.org/pdf/2503.14476v2#page=7">式 (13)、图 5</a> · <a href="https://verl.readthedocs.io/en/latest/algo/dapo.html">verl 配方说明</a></p></details>
+</section>
+
+<section id="step" data-nav="完整手算">
+<h2>合在一起算，四份答卷怎样变成一次更新？</h2>
+<p>我们现在有了判分、筛选、裁剪和求平均四个步骤。用一张表把它们接起来，看看每一步到底读了什么、改了什么。为适应很短的例题，把开始扣分的位置缩到 80 个 token，缓冲区缩到 32 个。B 写了 96 个 token，刚好进入缓冲区一半。</p>
+<p>再做一个方便手算的简化。假设同一份回答里各位置的概率比都一样，A、B、C、D 分别取 1、1.24、1、0.70。真实模型要给每个位置单独算一次 r，这里只用四个数字模拟四行输入。这些数值不代表整条回答的概率比。</p>
+<div class="panel" id="batchPanel">
+<div class="toolbar"><b>把四份答卷送入同一次更新</b><div class="choices" id="batchModes" role="group" aria-label="选择一整套规则"><button>GRPO 对照</button><button>DAPO 组合</button></div></div>
+<div class="checks">
+<label><input type="checkbox" id="useSoft" checked> B 扣 0.5 分</label>
+<label><input type="checkbox" id="useHigh" checked> 上限升到 1.28</label>
+<label><input type="checkbox" id="useToken" checked> 按 token 平均</label>
+</div>
+<p class="minor">组内两对两错，动态采样始终保留这道题。两个预设都不加参考模型 KL，以便只比较这三个开关。</p>
+<div class="table-scroll" tabindex="0"><table><caption id="averages">平均奖励 −0.125　｜　标准差 0.89268　｜　上限 1.28</caption><thead><tr><th>答卷</th><th>奖励 R</th><th>优势 A</th><th>比率 r</th><th>单项 f</th><th>权重</th><th>贡献</th></tr></thead><tbody id="batchRows"><tr><th scope="row">A</th><td>+1</td><td>+1.2603</td><td>1</td><td>+1.26025</td><td>32/224</td><td>+0.18004</td></tr><tr><th scope="row">B</th><td>+0.5</td><td>+0.7001</td><td>1.24</td><td>+0.86817</td><td>96/224</td><td>+0.37207</td></tr><tr><th scope="row">C</th><td>−1</td><td>−0.9802</td><td>1</td><td>−0.9802</td><td>32/224</td><td>−0.14003</td></tr><tr><th scope="row">D</th><td>−1</td><td>−0.9802</td><td>0.7</td><td>−0.78416</td><td>64/224</td><td>−0.22404</td></tr></tbody></table></div>
+<div class="total"><div><small>要最大化的目标 J</small><b id="objective">+0.188038</b></div><div><small>优化器最小化的损失 −J</small><b id="loss">−0.188038</b></div></div>
+<div class="readout" id="batchNote" aria-live="polite">B 的优势为 +0.70014。概率比 1.24 还在上限以内。B 对目标值的贡献为 +0.37207。D 已触发下侧裁剪。</div>
+</div>
+<h3>按 DAPO 组合，单独验算 B 这一行</h3>
+<ol class="steps">
+<li><b>先判分。</b> B 答对得 1 分，超出 16 个 token，占缓冲区一半，扣 0.5 分。四份最终奖励为 [1, 0.5, −1, −1]。</li>
+<li><b>再比较。</b> 四份平均奖励为 −0.125，总体标准差约为 0.89268。B 的优势是 (0.5 + 0.125) ÷ 0.89268 ≈ 0.70014。</li>
+<li><b>检查概率比。</b> B 的优势为正，r = 1.24 小于上限 1.28，所以每个位置的目标为 1.24 × 0.70014 ≈ 0.86817。</li>
+<li><b>汇总所有位置。</b> B 有 96 个有效 token，整组有 224 个。B 的贡献约为 0.86817 × 96 ÷ 224 = 0.37207。再把另外三份贡献相加，得到 J ≈ 0.188038。</li>
+</ol>
+<p>切回 GRPO 对照，四份的单项值依次是 1、1.2、−1、−0.8，各占四分之一，结果是 0.1。<strong>不能因为 0.188038 大于 0.1，就说 DAPO 学得更好。</strong>开关改变了目标函数的定义。想判断成绩，要让训练后的模型在同一批新题上接受同样的测试。</p>
+<h3>训练时真正用的是梯度</h3>
+<p>以 B 的一个位置为例。没有触发裁剪时，r = exp(log π<sub>θ</sub> − log π<sub>old</sub>)。对当前模型的 log π<sub>θ</sub> 求导，r 的导数还是 r，所以这个位置传回去的系数是 0.86817 ÷ 224 ≈ 0.00388。换到旧上限 1.20 后，这个位置落在平坦区，梯度为 0，尽管表中的目标值仍然非零。</p>
+<div class="math">θ ← θ + η ∇<sub>θ</sub> J<small>用最简单的梯度上升表示更新方向。η 是学习率，原论文训练使用 AdamW。</small></div>
+<p>程序会把每个位置的系数乘上该位置的对数概率梯度，再合并到模型参数上。D 的概率比是 0.70，低于负优势对应的 0.80 下限。因此 D 对应的目标值仍然为负，但这项梯度为零。</p>
+<details><summary>对照论文式 (8)，把四步写成一个目标</summary>
+<p>对同一道题保留的 G 份回答，令 L<sub>i</sub> 为第 i 份回答的有效长度，t 是生成位置，从 1 开始计数。把四份答卷中重复的操作写成求和，得到这一组的目标。</p>
+<div class="math"><div>J<sub>组</sub> = (1/N) ∑<sub>i=1…G</sub> ∑<sub>t=1…Lᵢ</sub> f(r<sub>it</sub>, A<sub>i</sub>)</div><div>N = ∑<sub>i=1…G</sub> L<sub>i</sub></div></div>
+<p>其中 f(r,A) = min(rA, clip(r, 0.8, 1.28) A)。r 取决于当前位置和已写下的前缀，A 取决于这份回答的奖励与同组其他回答的奖励。这里 N 统计有效生成 token，不包括输入题目和补齐位置。</p>
+<p>论文还要对题目与采样结果取期望，并限制答对份数在 0 和 G 之间。实现时如果用整个训练小批次的 token 总数作分母，要把所有入选组的分子一起相加。不同组总长度不同时，这与先算每组均值再等权平均会有差别。<a href="https://arxiv.org/pdf/2503.14476v2#page=4">式 (8)–(9)</a></p>
+</details>
+<details><summary>用 Python 复算两个预设，只需要标准库</summary>
+<pre tabindex="0"><code>from math import sqrt
+
+# 每行依次是正确性奖励、生成长度、每个有效位置的新旧概率比
+rows = [(1, 32, 1.0), (1, 96, 1.24),
+        (-1, 32, 1.0), (-1, 64, 0.70)]
+
+def objective(rows, soft=True, upper=1.28, token_mean=True):
+    if len({c for c, _, _ in rows}) == 1:
+        return None  # 跳过整组，继续采其他题
+    def reward(c, n):
+        return c - min(1, max(0, (n-80)/32)) if soft else c
+    rs = [reward(c, n) for c, n, _ in rows]
+    avg = sum(rs) / len(rs)
+    sd = sqrt(sum((v-avg)**2 for v in rs) / len(rs))
+    numerator = denominator = 0
+    for R, (_, n, r) in zip(rs, rows):
+        A = (R-avg) / sd if sd else 0
+        f = min(r*A, min(upper, max(0.80, r))*A)
+        weight = n if token_mean else 1
+        numerator += weight*f
+        denominator += weight
+    return numerator / denominator
+
+print(round(objective(rows, False, 1.20, False), 6))
+print(round(objective(rows), 6))</code></pre>
+<p>输出依次为 <code>0.1</code> 和 <code>0.188038</code>。这段代码只复算上表的前向标量，未构造神经网络。实际训练要按 token 保留可求导的当前 logprob，旧 logprob 和优势保持固定，再屏蔽提示词与补齐位置。</p></details>
+</section>
+<section id="train" data-nav="真实训练循环">
+<h2>从四份答卷，到一次收集 8,192 条回答</h2>
+<p>实际训练按批次反复进行。用当前模型生成数据时，先固定一份参数作为旧策略，保留它给已生成 token 的对数概率。收集够有用的题组后，再把它们拆成小批次，一批一批更新。等这一轮的数据用完，下一轮生成才会换用新的模型。</p>
+<figure class="panel pipeline">
+<div><b>01　固定旧策略</b><span>给每题生成 16 条回答，记录 token、有效长度和旧概率。</span></div>
+<div><b>02　评分与补采</b><span>判定对错，计算长度惩罚。按正确性筛选，直到留下 512 组。</span></div>
+<div><b>03　计算优势</b><span>每题内部归一化奖励。将每份优势分配给这份回答里的生成位置。</span></div>
+<div><b>04　分批更新</b><span>每次取 512 条回答，重算当前概率、裁剪、平均、反传。一轮共更新 16 次。</span></div>
+<figcaption>完成后回到第 1 步。8,192 条是进入训练的数量。为了凑满这些题组，生成端可能已经尝试了更多回答。</figcaption>
+</figure>
+<h3>这里为什么既有旧模型，又说去掉了 KL？</h3>
+<p>原始 GRPO 公式里出现两种参照。一个是<strong>旧策略</strong>，它生成当前这批回答，放在概率比的分母里，每轮会刷新。另一个是<strong>冻结的参考模型</strong>，用 KL 散度惩罚训练模型偏离初始模型太远，在整个训练过程中可以一直不变。</p>
+<p>DAPO 作者希望模型能够学到和起点很不一样的长推理策略，因而去掉了对冻结参考模型的显式 KL 惩罚。旧策略依然要保留。把分母也改成跟着当前参数一起求导的同一个分布，会让两者的比率恒为 1，失去原有的学习信号。<a href="https://arxiv.org/pdf/2503.14476v2#page=3">论文 §2.2–2.3</a></p>
+<h3>复现时，注意脚本和论文中“步”的单位</h3>
+<div class="table-scroll" tabindex="0"><table><caption>Qwen2.5‑32B Base · 论文 §4.1 与公开脚本</caption><thead><tr><th>设置</th><th>论文</th><th>verl 公开 32B 脚本</th></tr></thead><tbody>
+<tr><th>保留题组</th><td>512 题 × 16 条</td><td>512 题，每次尝试生成 1,536 题</td></tr>
+<tr><th>更新小批次</th><td>512 条回答</td><td>32 组 × 16 条 = 512 条</td></tr>
+<tr><th>上下裁剪</th><td>下侧 0.20，上侧 0.28</td><td>对应概率比区间 [0.80, 1.28]</td></tr>
+<tr><th>长度设置</th><td>16,384 + 4,096</td><td>生成上限 20,480，缓冲区 4,096</td></tr>
+<tr><th>学习率</th><td>AdamW，10⁻⁶</td><td>10⁻⁶</td></tr>
+<tr><th>预热参数</th><td>20 个 rollout 步</td><td><code>lr_warmup_steps=10</code></td></tr>
+<tr><th>采样</th><td>评估温度 1.0，top-p 0.7</td><td>训练 top-p 1.0，评估 top-p 0.7</td></tr>
+</tbody></table></div>
+<p>512 组乘 16 得到 8,192 条，除以每次更新的 512 条，正好是 16 次梯度更新。这里的一个 rollout 步包含多次梯度更新。论文和公开脚本写出的预热配置也有差别，复现时应记录代码版本和调度器实际在哪个循环计数。<a href="https://arxiv.org/pdf/2503.14476v2#page=8">论文 §4.1</a> · <a href="https://github.com/verl-project/verl-recipe/blob/main/dapo/run_dapo_qwen2.5_32b.sh">32B 脚本</a></p>
+<details><summary>把数学答案改成整数，为什么也会影响训练？</summary>
+<p>比如一道题的答案是 2 + √3。模型也许输出 √3 + 2。只做字符串比较就会误判，通用符号化简又有解析失败的可能。可以把题改成“答案为 a + √b，a 是整数，b 是大于 1 的无平方因子整数，求 a + b”，判分器现在只需核对整数 5。</p>
+<p>这个例子说明了论文 §3.5 的数据处理思路。作者将筛选、改写后的约 1.7 万道数学题组成 DAPO-Math-17K。若改写后的参数不唯一或答案标错，再精细的梯度处理也会鼓励错误结果。准备自己的题库时，建议先核对答案唯一性，再抽查模型输出的提取结果。<a href="https://arxiv.org/pdf/2503.14476v2#page=15">论文附录 A</a></p></details>
+</section>
+
+<section id="results" data-nav="实验与复现">
+<h2>从 30% 到 50%，哪一步贡献最大？</h2>
+<p>现在用作者的实验回答这个问题。模型从 Qwen2.5‑32B Base 开始做数学强化学习，训练数据为 DAPO-Math-17K，评估使用 AIME 2024。这里的 <strong>avg@32</strong> 是把评测集重复做 32 遍，取平均正确率。假如某道题 32 次只答对 8 次，这道题贡献 25%。用 pass@32 时，只要至少答对一次就算通过。</p>
+<p>下图按论文表 1 的报告顺序列出各阶段。点击一行可以查看它与上一个阶段的差距。再切到 verl 的复现记录，看看同样是动态采样，两次实验给出的差距是否一致。</p>
+<div class="panel" id="evidence">
+<div class="toolbar"><b>AIME 2024 · 准确率越高越好</b><div class="choices" id="experiment" role="group" aria-label="实验来源"><button>论文表 1</button><button>verl 复现</button></div></div>
+<p class="minor" id="expLabel">Qwen2.5‑32B Base · AIME 2024 avg@32 · 横轴 0–60%</p>
+<div id="expPlot"><button aria-pressed="false"><span>基础 GRPO</span><span class="track"><i style="width:50%"></i></span><b>30%</b></button><button aria-pressed="false"><span>过滤截断回答</span><span class="track"><i style="width:60%"></i></span><b>36%</b></button><button aria-pressed="false"><span>提高裁剪上限</span><span class="track"><i style="width:63.333333333333336%"></i></span><b>38%</b></button><button aria-pressed="false"><span>超长软惩罚</span><span class="track"><i style="width:68.33333333333333%"></i></span><b>41%</b></button><button aria-pressed="false"><span>按 token 平均</span><span class="track"><i style="width:70%"></i></span><b>42%</b></button><button aria-pressed="true"><span>动态采样</span><span class="track"><i style="width:83.33333333333333%"></i></span><b>50%</b></button><div class="outside"><span>外部参照</span><span class="track"><i style="width:78.33333333333333%"></i></span><b>47%</b></div></div>
+<div id="expText" class="readout" aria-live="polite">动态采样为 50%。比上一阶段高 8 个百分点。这一行对应论文报告的 DAPO 完整结果。最后的差距取决于前面的设置。</div>
+<p class="minor" id="expFoot">灰条为 DeepSeek-R1-Zero-Qwen-32B 的报告值。蓝条按原表顺序列出，行间差异不代表单项技术的独立收益。</p>
+</div>
+<h3>论文里最后一步多了 8 个百分点，复现里为什么只有 2 个？</h3>
+<p>论文表中，加入动态采样前是 42%，最后是 50%。在这个顺序下，最后一步的分差最大。verl 后来在 16 × 8 张 H800 上报告的两次结果，则分别是关闭动态采样的 50% 和完整配置的 52%。这两对结果起点不同。尤其是原论文的 50% 和后续关闭动态采样的 50%，数字相同，训练配置却不同。</p>
+<p>论文表 1 按阶段展示训练方法的变化，不能把每一行的分差都当作该技术独立、固定的贡献。超长过滤和软惩罚之间还存在替代关系。verl 另一个早期版本同时去掉了按 token 平均和动态采样，得到 44%，使用的是 H20，运行环境也不同。只靠这三行无法判断其中某个开关单独值多少分。<a href="https://arxiv.org/pdf/2503.14476v2#page=9">论文表 1</a> · <a href="https://verl.readthedocs.io/en/latest/algo/dapo.html">verl 复现表</a></p>
+<h3>“只用了约一半训练步数”能换算成两倍加速吗？</h3>
+<p>论文图 1 用梯度更新步数作横轴，作者与 DeepSeek‑R1‑Zero‑Qwen‑32B 的报告结果作比较。表中对方为 47%，DAPO 为 50%。这是一条外部参照线，与同一实验中替换某个组件的对照不同。动态采样可能生成更多回答，长回答也要占用更多计算时间。仅凭步数，算不出端到端提速或 GPU 成本节省。</p>
+<p>主项目页列出的训练资源是 128 张 H20。作者在他们的实验中观察到，增加生成量后，达到同样成绩所需的更新次数可能减少。若要验证你自己的系统是否划算，可以固定验证集门槛，分别记录达到门槛所花的墙钟时间、总生成 token 和 GPU 小时。<a href="https://arxiv.org/pdf/2503.14476v2#page=1">图 1</a> · <a href="https://arxiv.org/pdf/2503.14476v2#page=8">图 6</a> · <a href="https://dapo-sia.github.io/">作者项目页</a></p>
+<details><summary>训练日志里最值得一起看的四组数</summary>
+<ol class="steps">
+<li><b>答对率和有效题组比例。</b> 如果全对组越来越多，可能是题库相对简单了。如果全错组突然变多，先抽查答案格式和判分器。</li>
+<li><b>生成熵和重复程度。</b> 多条回答开始逐字重复时，检查正优势样本超过上限的比例。熵很高也可能来自无意义的随机文本，最好抽几份回答一起读。</li>
+<li><b>回答长度和截断比例。</b> 平均长度变长时，再看有多少条进入了惩罚区，多少条根本没写完。更长的答案可能多做了验算，也可能只是在重复。</li>
+<li><b>训练奖励和独立验证成绩。</b> 论文 §4.3 提到，训练奖励增长与最终验证准确率的关系可能很弱。即使损失曲线平滑，也要用相同的解码设置定期复测。</li>
+</ol>
+<a class="cite" href="https://arxiv.org/pdf/2503.14476v2#page=10">原论文图 7 与 §4.3</a></details>
+</section>
+<section id="compare" data-nav="与 SC 的区别">
+<h2>DAPO 已经减过均值，为什么还会需要 Score Centering？</h2>
+<p>看一眼刚才的四份答卷。A、B 的优势是 +1，C、D 的优势是 −1。整道题平均为零。现在只看“每换一只兔子，就会多出”这个前缀。假设只有 A 走到了这里，那么走到这个位置的回答，平均优势就是 +1。</p>
+<p>接下来模型可以写“2”或“二”。假设两种写法都通向同一个正确答案，生成端实际有 20% 的机会写“2”，训练端重算时却给它 60% 的概率。即使每份解答都正确，训练端也可能因为更常看到“二”而偏向这种写法。</p>
+<div class="math"><div>0.2 × (1 − 0.6) + 0.8 × (0 − 0.6) = −0.4</div><small>只看“2”的 logit，令优势恒为 +1，暂时把所有权重设为 1，单独观察生成和训练分布不同的影响。</small></div>
+<p>在这个简化例子里，Score Centering（SC）从两个候选词的对数概率梯度中分别减去均值 −0.4，得到 +0.8 和 −0.2。按生成概率重新加权，0.2 × 0.8 + 0.8 × (−0.2) = 0。这样就消除了同分时对写法的系统性偏移。</p>
+<div class="comparegrid">
+<div><h3>DAPO</h3><p><b>比较同一道题的多份回答。</b>把每份回报减去组均值，再根据标准差调整尺度。筛选题组、裁剪概率比和按 token 汇总共同决定怎样更新。</p><a href="#adv">回到四份答卷 ↑</a></div>
+<div><h3>Score Centering</h3><p><b>比较同一前缀的候选词。</b>在真实生成分布下，计算 score 的期望并减掉它。这里的 score 指对数概率的梯度，与答卷奖励是两个量。</p><a href="../training/score-centering.html#score">手算一次中心化 ↗</a></div>
+</div>
+<h3>能不能把两者放在同一次训练里？</h3>
+<p>可以研究组合，但要先区分两种概率差异。DAPO 里的 π<sub>θ</sub>/π<sub>old</sub> 描述一批数据收集后训练策略变了多少。实际负责抽样的 q 还可能因为量化、温度或推理实现，与训练端重算的旧策略不同。前一个比率不能自动解决后一个问题。</p>
+<p>如果采用依赖候选词的权重，中心也要跟着权重一起算。对于 DAPO 这种还依赖优势符号的裁剪规则，需要明确固定什么条件、哪些候选触发了裁剪。直接把已经算好的普通 SC 乘上一个权重，可能重新引入偏移。<a href="../training/score-centering.html#weights">看加权中心的推导 ↗</a></p>
+<p class="note"><strong>读 Score Centering 论文的对照表时要小心。</strong>作者把各方法的校正规则用在统一的训练目标上，其中 DAPO 一行省略了动态采样和超长惩罚。因此，不能据此判断完整的 DAPO 训练方案与 SC 谁更好。<a href="https://arxiv.org/pdf/2609.20807v1#page=16">SC 论文附录 B、表 1</a></p>
+</section>
+<section id="references" data-nav="原文和代码">
+<h2>原文、配方与复算依据</h2>
+<p>正文以 DAPO 的 arXiv v2 为准。鸡兔同笼、四份答卷的长度与概率比、采样成本模型和两种写法均为教学示例。AIME 成绩取自论文和 verl 的独立报告，本文没有重新训练 32B 模型。</p>
+<div class="papers">
+<a href="https://arxiv.org/abs/2503.14476v2"><small>Yu 等 · 2025</small><b>DAPO: An Open-Source LLM Reinforcement Learning System at Scale ↗</b><span>§2–4，式 (4)–(13)，算法 1，表 1，附录 A。初稿 3 月 18 日，v2 修订于 5 月 20 日。</span></a>
+<a href="https://dapo-sia.github.io/"><small>作者项目页</small><b>DAPO 项目、模型和训练资源 ↗</b><span>开源训练方案、硬件信息及数据入口</span></a>
+<a href="https://huggingface.co/datasets/BytedTsinghua-SIA/DAPO-Math-17k"><small>训练数据</small><b>DAPO-Math-17k ↗</b><span>核对题目与整数答案。文件行数和不同题目的数量需要分开统计。</span></a>
+<a href="https://github.com/verl-project/verl-recipe/tree/main/dapo"><small>实现与参数</small><b>verl-recipe / dapo ↗</b><span>完整脚本、关闭动态采样的版本及早期配方</span></a>
+<a href="https://verl.readthedocs.io/en/latest/algo/dapo.html"><small>复现实验</small><b>verl 的 DAPO 配方说明 ↗</b><span>对照运行、各参数的含义、超长过滤与软惩罚的区别</span></a>
+<a href="https://arxiv.org/abs/2402.03300"><small>Shao 等 · 2024</small><b>DeepSeekMath ↗</b><span>§4.1，GRPO 与只按最终结果打分的训练方法</span></a>
+<a href="https://arxiv.org/abs/2609.20807v1"><small>Marek 与 Ryabinin</small><b>Score Centering Stabilizes Off-policy Reinforcement Learning ↗</b><span>§3–4，附录 A.2 和表 1。对照哪些训练组件真正参加了实验。</span></a>
+</div>
+</section>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v;
+const sum=xs=>xs.reduce((s,x)=>s+x,0), fmt=(v,n=3)=>String(+v.toFixed(n)).replace('-','−'), sig=(v,n=3)=>(+v.toFixed(n)>0?'+':'')+fmt(v,n), pct=(v,d=2)=>fmt(100*v,d)+'%', sep=v=>v.toLocaleString('en-US',{maximumFractionDigits:1});
+const mean=v=>sum(v)/v.length;
+function advantage(rs,adjust=0){
+ const avg=mean(rs),diff=rs.map(v=>v-avg),sd=Math.sqrt(sum(diff.map(v=>v*v))/(rs.length-adjust));
+ return {avg,diff,sd,a:diff.map(x=>sd?x/sd:0)};
+}
+function choose(id,fn){
+ const buttons=[...$(id).querySelectorAll('button')];
+ buttons.forEach((b,i)=>b.onclick=()=>fn(i));
+ return index=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+}
+let good=[true,true,false,false];
+const markGrade=choose('grades',i=>{good=good.map((_,j)=>j<i);grade()});
+function grade(){
+ const rs=good.map(ok=>ok?1:-1),{avg,diff,sd,a}=advantage(rs,+$('sd').value);
+ const k=good.filter(Boolean).length;markGrade(good.every((g,i)=>g===(i<k))?k:-1);
+ $('gradeRows').innerHTML=good.map((ok,i)=>'<div class="grow '+(ok?'pos':'neg')+'"><button aria-label="切换答卷 '+('ABCD'[i])+' 的对错" aria-pressed="'+ok+'">'+('ABCD'[i])+(ok?'　✓':'　×')+'</button><span>'+sig(rs[i])+'</span><span>'+sig(diff[i])+'</span><b>'+sig(a[i])+'</b></div>').join('');
+ [...$('gradeRows').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{good[i]=!good[i];grade();$('gradeRows').querySelectorAll('button')[i].focus({preventScroll:true})});
+ put('gradeResult','均值 '+fmt(avg)+'，标准差 '+fmt(sd)+'。'+(sd?['','唯一答对的那份优势最大，另外三份仍参与训练。','两份答对，两份答错，正负优势的绝对值相同。','唯一答错的那份与均值相差最大，负优势的绝对值也最大。'][k]:'奖励都相同，四份优势全为 0。按正确性筛选时，DAPO 会跳过整组。'));
+}
+$('sd').onchange=grade;grade();
+const queue=[[1,1,1,1],[1,1,0,0],[0,0,0,0],[0,1,0,0],[1,1,1,1],[1,0,1,1]];
+let seen=3;
+function sample(){
+ let saved=0;
+ $('sampleRows').innerHTML=queue.slice(0,seen).map((g,i)=>{
+   const k=sum(g),ok=k>0&&k<4;saved+=Number(ok);
+   return '<div class="sample"><span>'+['简单题','鸡兔同笼','难题','补采 ①','补采 ②','补采 ③'][i]+'</span><div>'+g.map(x=>'<b class="'+(x?'pos':'neg')+'">'+(x?'✓':'×')+'</b>').join('')+'</div><strong>'+(ok?'保留':k?'全对，跳过':'全错，跳过')+'</strong></div>'
+ }).join('');
+ put('sampleResult','已生成 '+seen+' 组，共 '+4*seen+' 条回答。保留 '+saved+' / 3 组，'+(saved<3?'还缺 '+(3-saved)+' 组。'+(seen===5?'刚才又碰到一组全对，继续采下一道题。':''):'可以用这 12 条回答更新模型。另有 '+(seen-saved)*4+' 条回答已消耗生成算力。'));
+ $('previous').disabled=seen===3;$('next').disabled=seen===queue.length;
+}
+$('previous').onclick=()=>{seen--;sample()};$('next').onclick=()=>{seen++;sample()};$('resetSample').onclick=()=>{seen=3;sample()};sample();
+function cost(){
+ const p=+$('prob').value/100,G=+$('groupSize').value,all=p**G,none=(1-p)**G,ok=1-all-none;
+ put('probText',pct(p));
+ $('costPlot').innerHTML=stack([ok,all,none],['保留','全对','全错']);
+ put('costResult',ok>0?'预计要生成约 '+sep(512/ok)+' 组，共约 '+sep(G*512/ok)+' 条回答，保留 '+sep(512*G)+' 条。':'没有任何组能满足条件。即使不断重采，也凑不齐 512 组。');
+}
+function stack(arr,names){
+ return '<div class="stack">'+arr.map(v=>'<i style="width:'+v*100+'%"></i>').join('')+'</div><div class="legend">'+arr.map((v,i)=>'<span>'+names[i]+' '+pct(v)+'</span>').join('')+'</div>';
+}
+$('groupSize').onchange=cost;$('prob').oninput=cost;cost();
+
+function f(r,a,hi=1.28){
+ return Math.min(r*a,Math.max(.8,Math.min(hi,r))*a)
+}
+const point=(x,y,r,fill,extra='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" '+extra+'/>';
+const line=(x,y,u,v,stroke='var(--line)',dash='',width=1)=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
+const label=(x,y,t,align='middle',color='var(--sub)')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'" fill="'+color+'">'+t+'</text>';
+function svg(title,body){return '<svg xmlns="http://www.w3.org/2000/svg" class="chart" viewBox="0 0 500 237" role="img" aria-label="'+title+'">'+body+'</svg>'}
+let sign=1;
+const markSign=choose('sign',i=>{sign=i?-1:1;draw()});
+function draw(){
+ const r=+$('ratio').value/100,X=v=>54+422*(v-.5)/1.05,Y=v=>193-156*(v-(sign>0?.5:-1.6))/.9;
+ markSign(sign<0?1:0);put('ratioText',r.toFixed(2));
+ let body=label(16,19,'目标 f','start');
+ for(let tick of (sign>0?[.5,.8,1.1,1.4]:[-1.6,-1.3,-1,-.7])){
+  body+=line(54,Y(tick),476,Y(tick))+label(44,Y(tick)+5,fmt(tick),'end')
+ }
+ for(let v of [.5,.8,1,1.2,1.28,1.55]){
+  body+=line(X(v),34,X(v),198,'var(--line)','4 3')+label(X(v),217,v===1.2?'1.20':v,v===1.2?'end':v===1.28?'start':'middle')
+ }
+ body+=label(489,233,'r','end');
+ function path(hi,color,dash){
+  let k=sign>0?hi:.8;
+  return '<polyline fill="none" stroke="'+color+'" stroke-dasharray="'+dash+'" stroke-width="3.5" stroke-linejoin="round" points="'+[.5,k,1.55].map(t=>X(t)+','+Y(f(t,sign,hi))).join(' ')+'"/>'
+ }
+ const base=f(r,sign,1.2),dapo=f(r,sign);
+ body+=path(1.28,'var(--accent)','')+path(1.2,'var(--orange)','7 7')+line(X(r),26,X(r),196,'var(--ink)','3 3',1.25);
+ body+=point(X(r),Y(base),5.8,'var(--orange)')+point(X(r),Y(dapo),4.1,'var(--accent)','stroke="var(--panel)" stroke-width="1.5"');
+ $('curve').innerHTML=svg('概率比 '+r+'，GRPO 目标 '+fmt(base)+'，DAPO 目标 '+fmt(dapo),body);
+ const desc=sign>0?(r<1.2?'两条曲线都在上升。':r===1.2?'GRPO 刚到转折点，DAPO 还在上升。':r<1.28?'只有 DAPO 仍鼓励这个词继续变得更常见。':r===1.28?'DAPO 也刚到转折点。':'两条曲线都已变平，这一项不再鼓励提高概率。'):(r<.8?'两者都已变平，继续降低概率没有额外收益。':r===.8?'两者都到达下侧转折点。':'两条曲线完全重合。最大化目标时，两者都鼓励降低这个词的概率。');
+ put('clipReadout','旧概率为 1% 时，当前概率为 '+fmt(r)+'%。GRPO 目标为 '+fmt(base)+'，DAPO 目标为 '+fmt(dapo)+'。'+desc)
+}
+$('ratio').oninput=draw;draw();
+
+let equal=false,priorB=96;
+function weight(){
+ let b=+$('bLen').value;
+ const ls=[32,b,32,equal?32:64],total=sum(ls);
+ put('bText',b+' tokens');
+ put('sameLength',equal?'恢复原长度':'让四份等长');
+ $('sameLength').setAttribute('aria-pressed',String(equal));
+ const names=ls.map((v,i)=>'ABCD'[i]+' · '+v+' 词元');
+ $('weights').innerHTML='<p>每份答卷先求平均</p>'+stack([.25,.25,.25,.25],names)+'<p>所有 token 一起求平均</p>'+stack(ls.map(v=>v/total),names);
+ put('weightReadout','B 中每个 token 的平均系数从 1/'+4*b+' 变成 1/'+total+'。'+(equal?'四份都一样长，两种方法完全一致。':'与按答卷平均相比，B 中每个位置的系数变为原来的 '+fmt(4*b/total)+' 倍。'));
+}
+$('sameLength').onclick=()=>{equal=!equal;if(equal)priorB=+$('bLen').value;$('bLen').value=equal?32:priorB;weight()};
+$('bLen').oninput=()=>{equal=false;weight()};weight();
+function penalty(L,cap=20480,buffer=4096){return -Math.min(1,Math.max(0,(L-(cap-buffer))/buffer))}
+let right=true;
+const markRight=choose('correct',i=>{right=!i;longAnswer()});
+const boundary=[16384,18432,20480];
+const markLen=choose('lengthPresets',i=>{$('longLen').value=boundary[i];longAnswer()});
+function longAnswer(){
+ const len=+$('longLen').value,c=right?1:-1,p=penalty(len);
+ markRight(right?0:1);markLen(boundary.indexOf(len));put('longText',sep(len)+' tokens');
+ const X=v=>50+406*(v-12288)/8192, Y=v=>50-136*v;
+ let body='<rect x="253" y="35" width="203" height="152" fill="var(--warm)"/>';
+ body+=label(50,20,'长度惩罚','start')+label(354,21,'4,096 个 token 的缓冲区','middle','var(--orange)');
+ for(const v of [0,-.5,-1])body+=line(50,Y(v),456,Y(v))+label(40,Y(v)+5,fmt(v),'end');
+ for(const v of [12288,...boundary])body+=line(X(v),41,X(v),190,'var(--line)','3 3')+label(X(v),213,sep(v));
+ body+=line(50,50,253,50,'var(--accent)','',3)+line(253,50,456,186,'var(--orange)','',3)+line(X(len),35,X(len),190,'var(--ink)','3 4')+point(X(len),Y(p),6,'var(--ink)','stroke="var(--panel)" stroke-width="2"');
+ $('penaltyGraph').innerHTML=svg('横轴是生成长度，当前扣分 '+fmt(-p,4),body);
+ put('penaltyResult','正确性奖励 '+sig(c)+'，扣掉 '+fmt(-p,4)+' 分，最终奖励为 '+sig(c+p,4)+'。'+(p===0?'还没有用到缓冲区。':len===20480?'已经达到生成上限。这里假设判分器仍能给出所选的正确性判定。':'已用掉缓冲区的 '+pct(-p,3)+'。'));
+}
+$('longLen').oninput=longAnswer;longAnswer();
+
+const controls=['useSoft','useHigh','useToken'];
+const markBatch=choose('batchModes',i=>{controls.forEach(k=>$(k).checked=!!i);batch()});
+function batch(){
+ const [soft,high,token]=controls.map(k=>$(k).checked);
+ const lens=[32,96,32,64],ratios=[1,1.24,1,.7],rs=[1,1,-1,-1].map((v,i)=>v+(soft?penalty(lens[i],112,32):0));
+ const {a,avg,sd}=advantage(rs),hi=high?1.28:1.2;
+ markBatch(soft&&high&&token?1:!soft&&!high&&!token?0:-1);
+ const items=a.map((v,i)=>f(ratios[i],v,hi)),weights=lens.map(n=>token?n/sum(lens):.25);
+ const parts=items.map((v,i)=>v*weights[i]),J=sum(parts);
+ put('averages','平均奖励 '+fmt(avg)+'　｜　标准差 '+fmt(sd,5)+'　｜　上限 '+hi.toFixed(2));
+ $('batchRows').innerHTML=items.map((x,i)=>'<tr><th scope="row">'+'ABCD'[i]+'</th>'+[sig(rs[i]),sig(a[i],4),fmt(ratios[i]),sig(x,5),token?lens[i]+'/224':'1/4',sig(parts[i],5)].map(s=>'<td>'+s+'</td>').join('')+'</tr>').join('');
+ put('objective',sig(J,6));put('loss',sig(-J,6));
+ put('batchNote','B 的优势为 '+sig(a[1],5)+'。'+(high?'概率比 1.24 还在上限以内。':'概率比 1.24 已超过上限，B 的局部梯度变为零。')+'B 对目标值的贡献为 '+sig(parts[1],5)+'。D 已触发下侧裁剪。');
+}
+controls.forEach(id=>$(id).onchange=batch);batch();
+
+const datasets=[
+ [['基础 GRPO',30,'原论文训练的起点，使用组内相对优势。'],['过滤截断回答',36,'屏蔽截断回答的损失，减少因没写完而受到的误罚。'],['提高裁剪上限',38,'放宽正优势可以继续提供梯度的范围。'],['超长软惩罚',41,'给出随长度渐变的扣分，区分接近上限和明显超长。'],['按 token 平均',42,'与相邻一行只差 1 个百分点。作者还观察到长度变化和稳定性改善。'],['动态采样',50,'这一行对应论文报告的 DAPO 完整结果。最后的差距取决于前面的设置。']],
+ [['早期版本',44,'没有按 token 平均，也没有动态采样。该次运行使用 128 张 H20，另两项使用 128 张 H800。'],['关闭动态采样',50,'这次复现仍使用按 token 平均。与早期版本的硬件和软件环境均不同。'],['完整 DAPO',52,'与同表关闭动态采样的版本相比高 2 个百分点。这里记录的是一次复现，不能代替论文原始结果。']]
+];
+let set=0,selected=5;
+const markExp=choose('experiment',i=>{set=i;selected=datasets[i].length-1;experiment()});
+function experiment(){
+ markExp(set);
+ const rows=datasets[set], [name,v,why]=rows[selected];
+ put('expLabel',set?'verl · AIME 2024 Acc. · 横轴 0–60%':'Qwen2.5‑32B Base · AIME 2024 avg@32 · 横轴 0–60%');
+ $('expPlot').innerHTML=rows.map(([k,n],i)=>'<button aria-pressed="'+(selected===i)+'"><span>'+k+'</span><span class="track"><i style="width:'+100*n/60+'%"></i></span><b>'+n+'%</b></button>').join('')+(set?'':'<div class="outside"><span>外部参照</span><span class="track"><i style="width:'+100*47/60+'%"></i></span><b>47%</b></div>');
+ [...$('expPlot').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{selected=i;experiment();$('expPlot').querySelectorAll('button')[i].focus({preventScroll:true})});
+ put('expText',name+'为 '+v+'%。'+(!set&&selected?'比上一阶段高 '+(v-rows[selected-1][1])+' 个百分点。':'')+why);
+ put('expFoot',set?'来源为 verl 复现记录，提交版本 4f80e4。此处沿用该表的 Acc. 标记。':'灰条为 DeepSeek-R1-Zero-Qwen-32B 的报告值。蓝条按原表顺序列出，行间差异不代表单项技术的独立收益。');
+}
+experiment();
+})();
+</script>
+    </article>
+  </div>
+  <footer><span>DAPO: An Open-Source LLM Reinforcement Learning System at Scale</span><a href="#top">回到页首 ↑</a></footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const theme = document.querySelector("#theme");
+  function syncTheme() {
+    theme.textContent = root.dataset.theme === "dark" ? "浅色" : "深色";
+    theme.setAttribute("aria-label", "切换到" + theme.textContent + "模式");
+  }
+  syncTheme();
+  theme.onclick = () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    syncTheme();
+    try { localStorage.setItem("paperlog.theme", JSON.stringify(root.dataset.theme)); } catch {}
+  };
+  const save = document.getElementById("bookmark");
+  if (save) {
+    const home = document.querySelector(".row a");
+    if (document.referrer && /^https?:$/.test(location.protocol)) {
+      const from = new URL(document.referrer);
+      const index = new URL(home.href);
+      if (from.origin === index.origin &&
+          (from.pathname === index.pathname || from.pathname === new URL(".", index).pathname)) {
+        home.href = from.href;
+      }
+    }
+    const read = () => {
+      const ids = JSON.parse(localStorage.getItem("paperlog.bookmarks") || "[]");
+      if (!Array.isArray(ids)) throw new Error("Invalid bookmarks");
+      return new Set(ids);
+    };
+    function syncSave(toggle) {
+      try {
+        const ids = read(), id = save.dataset.id;
+        if (toggle) {
+          if (ids.has(id)) ids.delete(id); else ids.add(id);
+          localStorage.setItem("paperlog.bookmarks", JSON.stringify([...ids]));
+        }
+        save.textContent = ids.has(id) ? "已收藏" : "收藏";
+        save.setAttribute("aria-pressed", String(ids.has(id)));
+      } catch { save.textContent = "收藏不可用"; save.disabled = true; }
+    }
+    syncSave(false);
+    save.onclick = () => syncSave(true);
+    window.addEventListener("storage", e => { if (e.key === "paperlog.bookmarks") syncSave(false); });
+  }
+  const nav = document.querySelector(".toc");
+  const sections = [...document.querySelectorAll("article > section[id][data-nav]")];
+  const links = sections.map((s,i) => {
+    const a = document.createElement("a");
+    s.dataset.label = String(i+1).padStart(2,"0") + " / " + s.dataset.nav;
+    a.textContent = s.dataset.label;
+    a.href = "#" + encodeURIComponent(s.id);
+    nav.append(a);
+    return a;
+  });
+  let active = -1;
+  function update() {
+    let n = 0;
+    sections.forEach((s,i) => { if (s.getBoundingClientRect().top <= 110) n = i; });
+    if (window.innerHeight + window.scrollY >= root.scrollHeight - 2) n = sections.length-1;
+    if (n !== active && links[n]) {
+      if (links[active]) links[active].removeAttribute("aria-current");
+      links[n].setAttribute("aria-current", "location");
+      active = n;
+    }
+  }
+  update();
+  window.addEventListener("scroll", update, {passive:true});
+  window.addEventListener("resize", update);
+})();
+</script>
+</body>
+</html>

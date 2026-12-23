@@ -2,8 +2,9 @@ layout('');
 const $ = selector => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
 const savedOnly = params.get('saved') === '1';
-const categories = [...new Set(['tech-report','training','architecture','infra', ...papers.map(category)])];
-let active = categories.includes(params.get('category')) ? params.get('category') : '';
+const categories = [...new Set(['tech-report','training','rl','architecture','infra', ...papers.map(category)])];
+const requested = params.get('category') === 'RL' ? 'rl' : params.get('category');
+let active = categories.includes(requested) ? requested : '';
 let view = save.read('view','grid');
 const input = $('#query');
 const ordering = $('#sort');
@@ -23,7 +24,7 @@ function card(paper) {
   const title = paper.title || paper.short;
   return `<article class="card" data-category="${escapeText(group)}">
     ${coverImage(paper)}
-    <span class="category">${escapeText(group)}</span>
+    <span class="category">${escapeText(categoryLabel(group))}</span>
     ${bookmarkButton(paper)}
     <div class="caption">
       <h2><a title="${escapeText(title)}" href="${escapeText(paperPath(paper))}">${escapeText(paper.short)}</a></h2>
@@ -44,7 +45,7 @@ function render() {
   const tokens = query.split(/\s+/).map(normalize);
   const library = papers.filter(paper => !savedOnly || bookmarks.has(paper.id));
   const matches = library.filter(paper => {
-    const text = normalize([paper.id,paper.short,paper.title,paper.author,paper.date,paper.arxiv,
+    const text = normalize([category(paper),paper.id.split('/').slice(1).join('/'),paper.short,paper.title,paper.author,paper.date,paper.arxiv,
       paper.summary,...(paper.topics || [])].join(' '));
     return tokens.every(word => text.includes(word));
   });
@@ -55,7 +56,7 @@ function render() {
 
   filters.innerHTML = ['',...categories].map(key => {
     const n = key ? matches.filter(paper => category(paper) === key).length : matches.length;
-    return `<button data-category="${escapeText(key)}" aria-pressed="${active === key}">${key ? icon(key) : ''}${escapeText(key || '全部')} <small>${n}</small></button>`;
+    return `<button data-category="${escapeText(key)}" aria-pressed="${active === key}">${key ? icon(key) : ''}${escapeText(categoryLabel(key) || '全部')} <small>${n}</small></button>`;
   }).join('');
   $('#ordering').textContent = ordering.selectedOptions[0].text;
   $('#clear').hidden = !input.value;

@@ -6,6 +6,7 @@
 <title>Score Centering · 同样得 1 分，模型为什么会偏向“四”？ | Paperlog</title>
 <meta name="citation_title" content="Score Centering Stabilizes Off-policy Reinforcement Learning">
 <meta name="paper:short" content="Score Centering">
+<meta name="paper:category" content="rl">
 <meta name="description" content="“4”和“四”都是正确答案。可生成端更常写“四”，训练端就可能跟着偏向这种写法。用 10 条回答，算清 Score Centering 怎样消除这种偏移。">
 <meta name="author" content="Martin Marek, Max Ryabinin">
 <meta name="citation_publication_date" content="2026-09-17">
@@ -404,7 +405,7 @@ article small,article .minor,article .source{color:var(--sub)}
 <main class="wrap">
   <div class="hero">
 <div class="intro">
-<div class="kicker"><i></i> 强化学习　/　论文精读</div>
+<div class="kicker"><i></i> <a href="../../index.html?category=rl">RL 强化学习</a>　/　论文精读</div>
 <h1>Score <span>Centering</span></h1>
 <div class="question">同样得 1 分，模型为什么会偏向“四”？</div>
 <p class="lede">“4”和“四”都是正确答案。可生成端更常写“四”，训练端就可能跟着偏向这种写法。我们用 10 条回答，算一算怎么消除这种偏移。</p>
@@ -664,6 +665,7 @@ for use_sc in (False, True):
 </section>
 <section id="evidence" data-nav="量化实验">
 <h2>去掉漂移，训练成绩就一定会提高吗？</h2>
+<p class="note"><strong>这里的 DAPO 对照测了什么？</strong> 这篇论文在统一的训练目标下比较校正规则。表中的 DAPO 采用了不对称的裁剪范围，省去了动态采样和超长惩罚。想看这几步怎样配合，可以读 <a href="../rl/dapo.html#compare">DAPO 与 Score Centering 的区别</a>。</p>
 <p>手算说明了 SC 能消掉哪一项。要判断它对训练有没有帮助，还得看两件事。普通算法原本能否稳定学下去？如果能，加了 SC 之后，模型是否答对了更多题？</p>
 <p>原论文让同一个 30B 模型做数学题。训练端始终使用 BF16，生成端换用不同精度的权重、激活值和注意力缓存（KV cache）。下图先展示差距最大的一组。切到 FP8 KV，再看普通策略梯度的表现。</p>
 <div class="panel empirical">
